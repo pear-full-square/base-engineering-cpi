@@ -1,0 +1,16 @@
+{
+  "name": "base-engineering-cpi",
+  "version": "0.1.0",
+  "description": "Module: CPI's functionality, a function each entry of haiccing/base-engineering-cpi: the next line of a task's list, the list's maintenance, a task's steps measured, and a task's lines in CPI's wip/.",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "brittle-bare test/*.test.js"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "brittle": "4.5.0"
+  },
+  "status": "active",
+  "pending": []
+}

@@ -1,0 +1,87 @@
+# test/
+
+The tests of base-engineering-cpi, a section per file, each test by its name.
+
+## `list.test.js`
+
+- commits: the template's defaults put in, after 4, 5, each 9.n, 11 and each side change
+- commits: 17 a point, its commit line put in with 18 N/A or on 17's side
+- commits: again, none put in, nothing written
+- commits: only after the position, nothing above it changed
+- route --evaluate: a failure's evaluation put in directly after the failed line, its side
+- route: after a failure, refused until its evaluation is in
+- route: the route the failed line carries, 5 to 4, put in after its evaluation
+- route: again, the route's lines there already, nothing put in, warned
+- route: a 9.n its 9.n again; the route first, then the evaluation's done; once that done is logged, refused
+- route: 11 a plan reset, a commit, the plan's item's 9.n, 10, 11; its title plan.md's last item
+- route: one given, --route; the lines given
+- route: a halt lifted by a new evaluation put in after it, the route then after that
+- check: well formed, its log walked with it
+- check: every malformed line named; a route not of the notation; a log that does not walk
+- check: a commit line naming no line, or none above it, refused
+- check: nothing at or above the position changed against an earlier copy, a file or a revision
+
+## `measure.test.js`
+
+- runs: a run its answered entry, its outcome and exit, its ms the run's own, there; task_step null kept
+- runs: a run cut short on one step carries nothing into the next run of its action, on another step
+- measure: per step its time from the step log, its runs, its failures; a step with no runs; the runs between steps apart
+- measure: a step carrying runs but not yet logged, after the logged ones in the list's order; one the list does not have, last
+- the tool log: each entry of its shape, a bad one refused, named by its line
+- cpi/measure: a stand-in layer measured, its logs as they were; nothing written
+- cpi/measure: a run on a step the list does not have, said
+- cpi/measure: no log.jsonl, no tool runs, each step its span only, said
+- cpi/measure: not a layer, or a log that does not walk, thrown
+
+## `next.test.js`
+
+- a layer: the next line not yet logged, its action said, nothing written
+- a layer: a commit line next, unnumbered, named by its position
+- a layer: a sign-off step done, its sign-off awaited
+- a layer: the next line on the other side, said as any other
+- a layer: the headline log's entries, a checkpoint or the researcher's run the last, the next line as before, the last named by its own line
+- a layer: a failure the log's last entry, its evaluation to put in, not the next line
+- a layer: the evaluation in, next; its outcome to log
+- a layer: resume, on to the next line; route, the route's lines next
+- a layer: halt, halted at the line failed, nothing to run; lifted by a new evaluation after it
+- a layer: the list's end
+- a layer: a log that does not walk with its list thrown
+- neither a layer nor main: thrown, said
+- main: the tasks in progress, each its next line from its layer's remote branch, its commit as fetched named; one not read, said
+- main: nothing in progress, the backlog's first; the backlog empty, said
+
+## `wip.test.js`
+
+- pullsIn: the closing clause's labels, in order; none, []; pulls in: anywhere else, malformed or twice refused
+- itemsOf: a page's lines, those beneath a task marked
+- take: the task's line and each it pulls in moved to wip/, the pulled-in beneath it in the clause's order, each as it is
+- take: into an empty wip/; a task pulling in nothing; the backlog emptied
+- take: again, in wip/ already, nothing written
+- take: a label not in the backlog, the task's or one it pulls in, refused, nothing written
+- take, pull: a label in the backlog twice refused, nothing written
+- take, pull, close: text after the list, one blank line kept where lines left
+- take: not a CPI checkout, thrown
+- pull: a backlog line moved beneath a task in progress, after the lines there, as it is; again, nothing
+- pull: refused, nothing written: the task not in wip/, the item not in the backlog, a line pulled in elsewhere
+- close: the task's block removed, its line and every line beneath it; the others kept; again, nothing
+- close: the last task, wip/ its page alone; a line beneath a task refused
+- take, pull, close: a task's round trip, the backlog as it was but the lines taken
+
+## `steps.test.js`
+
+- the list: numbered and unnumbered lines, each its position, the notes not the list's
+- the list: a malformed line refused, named
+- the walk: numbered lines by their number, commit lines by their position
+- the walk: a failure's route, after its evaluation, walked as any other
+- the walk: after a failure, or a halt, an evaluation the next entry, else refused
+- the walk: a log out of the list's order refused
+- the log's entries: each of the shape, a bad one refused
+- the walk: a failure's evaluation, its done with its outcome; an outcome on no other line
+- the log: appended to only, an existing line never rewritten
+- today's format: a list of numbered lines only, every entry a step, read as it is
+- the headline log's entries: with, checkpoint, signedOff, researcher accepted where allowed, refused elsewhere and malformed
+- the walk: a signed-off with the collaborator, on a C line only
+- the walk: a C line's checkpoint, after its done or its sign-off, once, before the next line
+- the walk: a commit line's signedOff checked against the log
+- closing: the commit line next, the line it closes, its ending entry and signedOff from the walk
+- the walk: the researcher's run at 4, before 4's own entry
