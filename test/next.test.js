@@ -1,6 +1,8 @@
 // external/next, cpi/next, through the handler with a stand-in exec: on
 // stand-in layers (the next line, numbered or not; a sign-off awaited; a
-// failure the log's last line; the list's end; nothing written), and on a
+// failure the log's last line; the list's end; a log once refused answered,
+// an entry naming no line at or below the position thrown; nothing
+// written), and on a
 // stand-in main (a git repository, a bare one its origin, a task's layer
 // on origin/task/<label>: its tasks in progress and their next line, one
 // not read said; none, the backlog's first; the backlog empty). Removed
@@ -105,8 +107,14 @@ test('a layer: the list\'s end', async (t) => {
   t.is(a.attachments[0].value.line, null)
 })
 
-test('a layer: a log that does not walk with its list thrown', async (t) => {
-  await t.exception(said(LINES, [ev('done', '9.1', 'implementer')]), /the list's next line is 4/)
+test('a layer: a log once refused answered, each entry placed where it names its line; one naming no line at or below the position thrown', async (t) => {
+  let r = await said(LINES, [ev('done', '9.1', 'implementer')])
+  t.is(r.a.message, 'Awaiting: 9.1, The log, done, its sign-off awaited (the reviewer).', '9.1 before 4: placed, its sign-off awaited')
+  r = await said(LINES, [ev('done', '4'), point(2, false), ev('done', '9.1', 'implementer'), { ...ev('checkpoint', '9.1'), outcome: 'approved' }])
+  t.is(r.a.message, 'Awaiting: 9.1, The log, done, its sign-off awaited (the reviewer).', 'a checkpoint before the sign-off: nothing placed')
+  r = await said(LINES, [ev('done', '4'), point(2, false), ev('done', '9.1', 'implementer'), ev('failed', '9.1', 'task-leader', 'its tests failed'), ev('done', '12')])
+  t.is(r.a.message, 'The list\'s end: 12, Push, the last line logged.', 'a failure, then 12: placed, the list\'s end')
+  await t.exception(said(LINES, [ev('done', '12'), ev('done', '4')]), /entry 2 \(done 4\): names no line at or below the position, 12/)
 })
 
 test('neither a layer nor main: thrown, said', async (t) => {

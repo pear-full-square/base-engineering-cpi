@@ -147,9 +147,12 @@ test('cpi/measure: no log.jsonl, no tool runs, each step its span only, said', a
   t.alike(a.attachments[0].value.steps.map(s => s.runs), [0, 0, 0, 0, 0, 0])
 })
 
-test('cpi/measure: not a layer, or a log that does not walk, thrown', async (t) => {
-  const dir = layer(LINES, [EVENTS[2]])
+test('cpi/measure: not a layer, or an entry naming no line at or below the position, thrown; a log once refused measured', async (t) => {
+  const dir = layer(LINES, [EVENTS[2], EVENTS[0]])
   dirs.push(dir)
-  await t.exception(measure(standInExec(), { flags: { at: dir } }), /the list's next line is 4/, 'a step log out of the list\'s order')
+  await t.exception(measure(standInExec(), { flags: { at: dir } }), /entry 2 \(done 4\): names no line at or below the position, 8/, 'an entry above the position')
+  const once = layer(LINES, [EVENTS[2], EVENTS[5]])
+  dirs.push(once)
+  t.ok((await measure(standInExec(), { flags: { at: once } })).message.startsWith('Measured: 2 steps'), 'out of the list\'s order, placed: measured')
   await t.exception(measure(standInExec(), { flags: { at: join(dir, 'nowhere') } }), /neither a task's layer/)
 })

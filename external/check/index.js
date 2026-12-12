@@ -1,11 +1,11 @@
-// check: cpi/list/check, the list's format, its log walked with it, and,
-// given an earlier copy, nothing at or above the position changed against
-// it (README.md beside it).
+// check: cpi/list/check, the format only (README.md beside it): the list's
+// lines, the log's entries; the list's validity the task leader's, judged
+// by no tool.
 import { readFileSync, existsSync } from 'bare-fs'
 import { join } from 'bare-path'
-import { named, parseLine, listLines, parseList, isCommit, closedBy } from '../../lib/steps.js'
+import { named, parseLine, listLines, parseLog, isCommit, closedBy } from '../../lib/steps.js'
 import { routeOf } from '../../lib/list.js'
-import { readFrom, shown, whereOf, LIST, LOG } from '../../lib/layer.js'
+import { whereOf, LIST, LOG } from '../../lib/layer.js'
 
 // Each line's problems, every one: its format, the route it carries, a
 // commit line naming a line above it (`<line>'s point`).
@@ -30,17 +30,8 @@ export async function check (exec, { flags = {} } = {}) {
   const problems = await exec.step('format', p => `The format: ${p.length ? `${p.length} problems` : 'every line well formed'}.`, () => problemsOf(text))
   if (problems.length) throw new Error([`Not well formed: ${LIST}, ${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}.`, ...problems].join('\n'))
   const log = existsSync(join(at, LOG)) ? readFileSync(join(at, LOG), 'utf8') : ''
-  const { list, w } = await exec.step('walk', r => `The log walked with the list, ${r.events.length} entries, its position ${r.w.position ? named(r.w.position) : 'none'}.`, () => readFrom(text, log, join(at, LOG)))
-  const position = w.position ? `${named(w.position)} (line ${w.position.position})` : 'none yet'
-  let against = ''
-  if (typeof flags.against === 'string') {
-    // the earlier copy: a file, else a revision of the layer's
-    const earlier = parseList(existsSync(flags.against) ? readFileSync(flags.against, 'utf8') : shown(at, flags.against, LIST))
-    const changed = list.slice(0, w.index + 1).filter((l, k) => earlier[k]?.text !== l.text)
-    if (changed.length) throw new Error([`Changed at or above the position, ${position}, against ${flags.against}: ${changed.length} ${changed.length === 1 ? 'line' : 'lines'}.`, ...changed.map(l => `line ${l.position}: ${l.text}`)].join('\n'))
-    against = `; nothing at or above it changed against ${flags.against}`
-  }
-  const said = `Well formed: ${LIST}, ${list.length} lines, its log walked with it, the position ${position}${against}.`
+  const events = await exec.step('log', e => `The log's entries, ${e.length}, each of its shape.`, () => parseLog(log, join(at, LOG)))
+  const said = `Well formed: ${LIST}, ${listLines(text).length} lines; ${LOG}, ${events.length} ${events.length === 1 ? 'entry' : 'entries'}.`
   exec.log('info', 'checked', said)
   return said
 }

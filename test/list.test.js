@@ -2,9 +2,10 @@
 // handlers with a stand-in exec, on stand-in layers: the template's default
 // commit lines put in after the position, again none; a route's lines put
 // directly after the position (the route its line carries, one given, the
-// lines given; a reset's 9.n from plan.md), again none; the list checked
-// (its format, its log, nothing at or above the position changed against an
-// earlier copy, a file or a revision). Removed after.
+// lines given; a reset's 9.n from plan.md), again none, wherever the list
+// stands (after a failure, a halt, an evaluation logged: the task leader's);
+// the list checked, the format only (its lines, its log's entries). Removed
+// after.
 import test, { hook } from 'brittle'
 import { readFileSync, writeFileSync, rmSync } from 'bare-fs'
 import { join } from 'bare-path'
@@ -89,14 +90,18 @@ test('route --evaluate: a failure\'s evaluation put in directly after the failed
   t.alike(list.slice(2, 5).map(l => l.text), [TEMPLATE[2], evaluation('5'), TEMPLATE[3]])
   t.alike([named(list[3]), list[3].directive, list[3].title], ['line 4', 'C', 'Evaluate failure'])
   t.is(await route(standInExec(), form(dir, [], { evaluate: true })), 'Evaluation already: the line directly after 5 is the evaluation\'s; nothing put in.', 'again, warned')
-  await t.exception(route(standInExec(), form(stand(TEMPLATE, [ev('done', '0')]), [], { evaluate: true })), /No failure to evaluate/, 'no failure: refused')
+  const none = stand(TEMPLATE, [ev('done', '0')])
+  t.is(await route(standInExec(), form(none, [], { evaluate: true })), `Evaluation: 1 line put in directly after 0.\n${evaluation('0')}`, 'no failure: the position\'s line\'s evaluation, not judged')
+  await t.exception(route(standInExec(), form(stand(TEMPLATE), [], { evaluate: true })), /No position: no line placed yet, none to evaluate/, 'no position: refused, nothing to evaluate')
   const local = stand(['- 12. [A local] Push: `--dry-run` first (`push.js`)'], [ev('failed', '12', 'task-leader', 'refused')])
   await route(standInExec(), form(local, [], { evaluate: true }))
   t.is(listOf(local)[1].text, evaluation('12', 'local'), 'the failed line\'s side')
 })
 
-test('route: after a failure, refused until its evaluation is in', async (t) => {
-  await t.exception(route(standInExec(), form(stand(TEMPLATE, [ev('done', '0'), ev('done', '4'), ev('done', '5'), ev('failed', '5', 'task-leader', 'back to 4')]))), /5 failed: its evaluation put in first \(--evaluate\)/)
+test('route: after a failure, no evaluation in, the route put directly after the failed line', async (t) => {
+  const dir = stand(TEMPLATE, [ev('done', '0'), ev('done', '4'), ev('done', '5'), ev('failed', '5', 'task-leader', 'back to 4')])
+  t.is((await route(standInExec(), form(dir))).split('\n')[0], 'Routed: 3 lines put in directly after 5.')
+  t.alike(listOf(dir).slice(2, 6).map(l => l.text), [TEMPLATE[2], TEMPLATE[1], commit('4'), TEMPLATE[2]], 'the route 5 carries, 4 again, its commit, 5 again')
 })
 
 test('route: the route the failed line carries, 5 to 4, put in after its evaluation', async (t) => {
@@ -124,14 +129,15 @@ test('route: again, the route\'s lines there already, nothing put in, warned', a
   t.alike(exec.entries.at(-1).level, 'warn')
 })
 
-test('route: a 9.n its 9.n again; the route first, then the evaluation\'s done; once that done is logged, refused', async (t) => {
+test('route: a 9.n its 9.n again; the route first, then the evaluation\'s done; once that done is logged, after it', async (t) => {
   const events = [ev('done', '0'), ev('done', '4'), ev('signed-off', '5', 'reviewer'), ev('skipped', '7'), ev('done', '9.1', 'implementer'), ev('failed', '9.1', 'task-leader', 'its tests failed')]
   const dir = await evaluated(TEMPLATE, events)
   await route(standInExec(), form(dir))
   t.alike(listOf(dir).slice(4, 8).map(l => l.text), [TEMPLATE[4], evaluation('9.1'), TEMPLATE[4], TEMPLATE[5]])
   const late = await evaluated(TEMPLATE, events)
   writeFileSync(join(late, 'steps.jsonl'), readFileSync(join(late, 'steps.jsonl'), 'utf8') + JSON.stringify({ ...at('done', 6, 'task-leader', 'a rerun'), outcome: 'route' }) + '\n')
-  await t.exception(route(standInExec(), form(late)), /line 6, 9\.1's evaluation, logged already: a route's lines put in before its done, not after/)
+  t.is((await route(standInExec(), form(late))).split('\n')[0], 'Routed: 1 line put in directly after line 6.', 'the evaluation logged: the route after it')
+  t.alike(listOf(late).slice(5, 8).map(l => l.text), [evaluation('9.1'), TEMPLATE[4], TEMPLATE[5]])
 })
 
 test('route: 11 a plan reset, a commit, the plan\'s item\'s 9.n, 10, 11; its title plan.md\'s last item', async (t) => {
@@ -165,23 +171,25 @@ test('route: a halt lifted by a new evaluation put in after it, the route then a
   const events = [ev('done', '0'), ev('done', '4'), ev('done', '5'), ev('failed', '5', 'task-leader', 'back to 4')]
   const dir = await evaluated(TEMPLATE, events)
   writeFileSync(join(dir, 'steps.jsonl'), readFileSync(join(dir, 'steps.jsonl'), 'utf8') + JSON.stringify({ ...at('done', 4, 'task-leader', 'halted: decided later'), outcome: 'halt' }) + '\n')
-  await t.exception(route(standInExec(), form(dir)), /Halted at 5: its evaluation put in first/, 'a route at a halt: refused, a new evaluation first')
+  const at_halt = await evaluated(TEMPLATE, events)
+  writeFileSync(join(at_halt, 'steps.jsonl'), readFileSync(join(dir, 'steps.jsonl')))
+  t.is((await route(standInExec(), form(at_halt))).split('\n')[0], 'Routed: 3 lines put in directly after line 4.', 'a route at a halt, no new evaluation: after the halted one')
   t.is((await route(standInExec(), form(dir, [], { evaluate: true }))).split('\n')[0], 'Evaluation: 1 line put in directly after line 4.')
   await route(standInExec(), form(dir))
   t.alike(listOf(dir).slice(2, 7).map(l => l.text), [TEMPLATE[2], evaluation('5'), evaluation('5'), TEMPLATE[1], commit('4')], 'the halted evaluation, the new one, then the route the failed line carries')
 })
 
-test('check: well formed, its log walked with it', async (t) => {
+test('check: well formed, its lines and its log\'s entries', async (t) => {
   const dir = stand(TEMPLATE, [ev('done', '0'), ev('done', '4')])
   const exec = standInExec()
-  t.is(await check(exec, form(dir)), 'Well formed: steps.md, 14 lines, its log walked with it, the position 4 (line 2).')
-  t.alike(exec.entries.map(e => [e.level, e.event]), [['verbose', 'format'], ['verbose', 'walk'], ['info', 'checked']])
+  t.is(await check(exec, form(dir)), 'Well formed: steps.md, 14 lines; steps.jsonl, 2 entries.')
+  t.alike(exec.entries.map(e => [e.level, e.event]), [['verbose', 'format'], ['verbose', 'log'], ['info', 'checked']])
 })
 
-test('check: every malformed line named; a route not of the notation; a log that does not walk', async (t) => {
+test('check: every malformed line named; a route not of the notation; a log entry not of its shape', async (t) => {
   const bad = [TEMPLATE[0], '- 4. Plan: no brackets (the task leader)', '- [B cloud] Commit: a directive (`commit.js`)', '- 5. [C cloud] Plan review: in cycles; route: 4, back (the reviewer)']
   await t.exception(check(standInExec(), form(stand(bad))), /Not well formed: steps\.md, 3 problems\.\nline 2: not a step line[^\n]*\nline 3: directive B[^\n]*\n5: not a route: 4, back/)
-  await t.exception(check(standInExec(), form(stand(TEMPLATE, [ev('done', '4')]))), /the list's next line is 0/)
+  await t.exception(check(standInExec(), form(stand(TEMPLATE, [ev('done', '4'), { ...ev('done', '5'), by: 'session' }]))), /steps\.jsonl:2: not a step log entry \(by not/)
 })
 
 test('check: a commit line naming no line, or none above it, refused', async (t) => {
@@ -189,18 +197,11 @@ test('check: a commit line naming no line, or none above it, refused', async (t)
   await t.exception(check(standInExec(), form(stand(lines))), /Not well formed: steps\.md, 2 problems\.\nline 3: a commit line naming no line above it[^\n]*\nline 4: a commit line naming no line above it/)
 })
 
-test('check: nothing at or above the position changed against an earlier copy, a file or a revision', async (t) => {
-  const dir = stand(TEMPLATE, [ev('done', '0'), ev('done', '4')])
-  const earlier = join(dir, 'earlier.md')
-  writeFileSync(earlier, readFileSync(join(dir, 'steps.md')))
-  git(dir, 'init', '-q')
-  git(dir, 'add', 'steps.md')
-  git(dir, 'commit', '-q', '-m', 'the list')
-  await commits(standInExec(), form(dir))
-  t.is(await check(standInExec(), form(dir, [], { against: earlier })), `Well formed: steps.md, 22 lines, its log walked with it, the position 4 (line 2); nothing at or above it changed against ${earlier}.`, 'lines put in below it')
-  t.ok((await check(standInExec(), form(dir, [], { against: 'HEAD' }))).endsWith('against HEAD.'), 'a revision')
+test('check: the format only, the list\'s validity not judged: a log out of the list\'s order, a line above the position changed', async (t) => {
+  const dir = stand(TEMPLATE, [ev('done', '9.1', 'implementer'), ev('done', '4'), { ...ev('checkpoint', '18'), outcome: 'approved' }])
+  t.is(await check(standInExec(), form(dir)), 'Well formed: steps.md, 14 lines; steps.jsonl, 3 entries.', 'an entry above the position, a checkpoint anywhere: well formed')
   writeFileSync(join(dir, 'steps.md'), readFileSync(join(dir, 'steps.md'), 'utf8').replace('Plan: the plan', 'Plan: the plan changed'))
-  await t.exception(check(standInExec(), form(dir, [], { against: earlier })), /Changed at or above the position, 4 \(line 2\), against [^\n]*: 1 line\.\nline 2: - 4\. \[C cloud\] Plan: the plan changed/)
+  t.is(await check(standInExec(), form(dir, [], { against: 'HEAD' })), 'Well formed: steps.md, 14 lines; steps.jsonl, 3 entries.', 'a line above the position changed; --against not read')
 })
 
 hook('removed after', () => { for (const d of dirs) rmSync(d, { recursive: true, force: true }) })

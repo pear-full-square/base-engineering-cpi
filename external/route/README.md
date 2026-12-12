@@ -2,19 +2,23 @@
 
 A route's lines put directly after a task's position: the route its line carries, one given, or the lines given.
 
-On a review without a sign-off or a failure; nothing at or above the
-position changed.
+On a review without a sign-off or a failure, wherever the list stands:
+the route the task leader's, judged by none; nothing at or above the
+position changed. A line repeated directly below the position is not
+reached (the module's README, "Its limit, the task leader's to
+manage"): a failure's route goes after its evaluation, `--evaluate`
+first.
 
 ## Evaluation
 
-After a failure, its evaluation first: `--evaluate` puts in, directly
-after the position (the failed line, or a halted evaluation), `- [C
-<side>] Evaluate failure: <line>'s failure; resume, route or halt (the
-task leader with the collaborator)`, its side the failed line's. A route
-then goes directly after that evaluation line, the route the failed line
-carries by default: first the route's lines put in, then the
-evaluation's `done` logged, outcome `route`; once that `done` is logged,
-a route after it refused.
+After a failure, its evaluation: `--evaluate` puts in, directly after
+the position (the failed line, or a halted evaluation), `- [C <side>]
+Evaluate failure: <line>'s failure; resume, route or halt (the task
+leader with the collaborator)`, its line the position's (past an
+evaluation, the line failed), its side that line's. A route then goes
+directly after that evaluation line while it is not yet logged, the
+route the failed line carries by default: first the route's lines put
+in, then the evaluation's `done` logged, outcome `route`.
 
 ## Notation
 
@@ -53,13 +57,10 @@ What it put in logged at `info`.
 
 ## Errors
 
-- `--evaluate` with neither a failure nor a halt the log's last entry.
-- A route after a failure or a halt with no evaluation after it: its
-  evaluation first; after an evaluation's `done` already logged: refused,
-  the route's lines first, then its `done`.
+- `--evaluate` with no position, no line placed yet: none to evaluate.
 - No route: the line carries none, and none given.
 - A route not of the notation; a number no line of the list has; a
   `9.n` with no item given nor in `plan.md`, or no `9.n` line to take
   from.
-- A line given not of the format; the folder not a layer; its list not
-  of the format, or its log not walking with it.
+- A line given not of the format; the folder not a layer; its list or
+  its log not of the format, or an entry the walk cannot place.

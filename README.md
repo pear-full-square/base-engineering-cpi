@@ -26,24 +26,41 @@ in CPI's `wip/`, the task leader's calls on `main`.
   template's steps) or `- 9.<n>. [...]` (the plan's items); commits and
   routes lines like any other.
 - **A line's identity**: its position among the list's lines, counted
-  from 1; its number where it has one. Nothing at or above the position
-  changed: a line's position, once logged, stays.
+  from 1; its number where it has one.
+- **The list the task leader's**: its management, its logic and its
+  validity (nothing at or above the position changed, an entry where it
+  belongs); no tool judges it: `cpi/list/` puts lines in after the
+  position, the walk places, `cpi/list/check` checks the format only.
 - **The log**: `steps.jsonl`, append only, a JSON line an entry, `{
   time, event, step, by, note }`; an unnumbered line's entry naming it
   by its position, `line` (a number), in place of `step`; a numbered
   line's may carry `line` too, its own; a failure's evaluation's `done`
-  its `outcome`, `resume`, `route` or `halt`, on no other `done`; the
+  its `outcome`, `resume`, `route` or `halt`; the
   headline's fields and entries ("The headline log"). Today's format,
   every line numbered and every entry a `step`, read as it is.
-- **The walk**: each entry the list's next line, named by it, in order;
-  an `N/A` line `skipped`, only it; a sign-off step (5, 11, a `9.n`)
-  ending on its `signed-off`, a `9.n` after its `done`, or on its
-  `failed`; 18, the clear, never logged. Commits and routes lines like
-  any other (a commit line's `done` its `signedOff`, checked): a
-  failure's route is lines put in after its evaluation, walked as any
-  other. After a `failed`, or an evaluation's `halt`, the next entry an
-  evaluation's, else refused: `<line> failed (halted): its evaluation
-  next`. A checkpoint and the researcher's run consume no line.
+- **The format checked**, at `append` and at each read (the list and
+  the log files the task leader may edit by hand): each line of the
+  list's format, each entry of the log's shape ("The headline log"); one
+  not, a failure, named by its line.
+- **The walk places, it does not judge**: each entry placed at the first
+  line naming it from the position down (a route repeats numbers;
+  execution goes only down the list); one naming no line at or below the
+  position not placed, thrown, `entry <k> (<event> <line>): names no
+  line at or below the position, <line>; not placed`, its one throw. A
+  checkpoint and the researcher's run place nothing. The position: the
+  line last placed; its state its own: open, a sign-off step (5, 11, a
+  `9.n`) whose ending entry is a `done`, its `signed-off` awaited;
+  failed, a `failed`; halted, an evaluation's `halt`. The next line: the
+  open one, else the list's line after the position. Commits and routes
+  lines like any other: a failure's route is lines put in after its
+  evaluation, walked as any other.
+- **Its limit, the task leader's to manage**: placed from the position
+  down, the position included, a line repeated directly below the
+  position, nothing between, is not reached: each entry naming it lands
+  on the position. So a `9.n` is done again in place, never routed to
+  its own copy while open; a failure's route is put in after its
+  evaluation (`cpi/list/route --evaluate` first), the evaluation the line
+  between.
 - **A failure evaluated**, an exception path: on a `failed`, its
   evaluation a line put in directly after it, `- [C <side>] Evaluate
   failure: <line>'s failure; resume, route or halt (the task leader
@@ -55,30 +72,27 @@ in CPI's `wip/`, the task leader's calls on `main`.
 ## The headline log
 
 What a digest would otherwise reconstruct from the transcript, said in
-the log, each checked by the walk: `with`, `checkpoint` and the
-researcher's run optional, a missing one the digester's to note;
-`signedOff` required on a commit line's `done` (today's format, no
-commit lines, still read):
+the log; each entry's shape checked (`checkEvent`), its place and who
+wrote it not judged: `with`, `checkpoint` and the researcher's run
+optional, a missing one the digester's to note:
 
-- **Who signed off**: `signed-off` by `reviewer`; or, a `C` line
-  settled with the collaborator, by `task-leader` with `with:
-  "collaborator"` (on a `signed-off` only, never a `done`).
+- **Who signed off**: `signed-off`, its `by`; `with: "collaborator"` a
+  sign-off settled with the collaborator (on a `signed-off` only, never
+  a `done`).
 - **A `C` line's checkpoint**, an entry of its own: event `checkpoint`,
-  by `task-leader`, its `outcome` `approved` or `decided`; on the
-  position, a `C` line, after the entry that ended it (its `done`, a
-  sign-off step's `signed-off`; not a failure), once, before the next
-  line. Not on a failure's evaluation: its outcome its `done`'s. Each
-  outcome set its own: `resume`, `route`, `halt` an evaluation's `done`;
-  `approved`, `decided` a checkpoint.
-- **A commit with or without a sign-off**: a commit line's `done` with
-  `signedOff`, `true` or `false`, required there, on no other line;
-  checked against the log: `true` only if the line it closes (its text,
-  `<line>'s point`, the nearest such line above it) ended on its
-  `signed-off`; a commit line naming no line above it refused by
-  `cpi/list/check`. The value from the walk, for the commit line next
-  (`closing`), its writer's, never the caller's.
-- **The researcher's run**: `researcher` an actor, its run an entry at
-  4, `done`, before 4's own entry (4 the list's next line, not `N/A`).
+  its `outcome` `approved` or `decided` (by the task leader, its writer,
+  not judged); placing nothing. Each outcome set its own: `resume`,
+  `route`, `halt` a `done`'s, a failure's evaluation's; `approved`,
+  `decided` a checkpoint's.
+- **A commit with or without a sign-off**: `signedOff`, `true` or
+  `false`, on a `done` only, a commit line's; its value from the walk,
+  `true` only if the line the commit line closes (its text, `<line>'s
+  point`, the nearest such line above it) ended on its `signed-off`
+  (`closing`, for the commit line next), written by its writer, not
+  checked on read; a commit line naming no line above it not well formed
+  (`cpi/list/check`).
+- **The researcher's run**: `researcher` an actor, its run an entry
+  placing nothing.
 
 ## The next line
 
@@ -87,10 +101,10 @@ default:
 
 - **A task's layer** (`steps.md` there): the next line not yet logged,
   its action said, the task leader running it; a sign-off step done,
-  its sign-off awaited; a failure the log's last entry, no evaluation
-  after it yet: `evaluate the failure of <line>`, its command
+  its sign-off awaited; a failure the position's, no evaluation after it
+  yet: `evaluate the failure of <line>`, its command
   (`cpi/list/route --evaluate`), not the next line; an evaluation's
-  `halt` the last: halted at the line failed, nothing to run, until a
+  `halt` the position's: halted at the line failed, nothing to run, until a
   new evaluation is put in after it (`cpi/list/route --evaluate`
   again), the halt lifted, its outcome logged as any; the list's end
   said. Its side the line's; a skip a line like any other.
@@ -113,13 +127,13 @@ Lines put in after the position only, nothing at or above it changed;
   last line on a side before a side change (`N/A` lines passed over,
   never one); its side that line's. Again,
   none.
-- **`cpi/list/route --evaluate`**, on a failure or a halt the log's
-  last entry: its evaluation line put in directly after the position.
-  Again, none.
+- **`cpi/list/route --evaluate`**, on a failure or a halt: the
+  evaluation line of the position's line (past an evaluation, the line
+  failed) put in directly after it; no position, refused. Again, none.
 - **`cpi/list/route`**, on a review without a sign-off or a failure: a
   route's lines put directly after the position, or after a failure's
-  evaluation not yet logged; after a failure or a halt, refused until
-  an evaluation is in. The route its line
+  evaluation not yet logged, wherever the list stands (the task
+  leader's). The route its line
   carries, the last clause of its `what`, `; route: <item>, ...`; or one
   given, `--route=<item>,...`; or the lines given, as arguments. An item
   a line's number (that line again, as the list has it last), `commit`
@@ -127,13 +141,15 @@ Lines put in after the position only, nothing at or above it changed;
   line, a reset's: `plan.md`'s last item, or `--item=<n>`, its title
   `plan.md`'s or `--title=`; its directive, side and action the last
   `9.n` line's; a commit directly after an evaluation closing the line
-  failed). After an evaluation the route the failed line carries. The defaults: 5 `route: 4, commit, 5`; a `9.n` its own
-  number; 11 `route: commit, 9.n, 10, 11`. Again, the lines there
-  already, none put in, warned.
-- **`cpi/list/check`**: every line of the format, a route of the
-  notation, a commit line naming a line above it (`<line>'s point`), the
-  log walked with the list; with `--against=<file or revision>`, nothing
-  at or above the position changed against that earlier copy.
+  failed). After an evaluation the route the failed line carries. The
+  defaults: 5 `route: 4, commit, 5`; a `9.n` its own number; 11 `route:
+  commit, 9.n, 10, 11`. Where a route goes so its lines are reached:
+  "The walk places, it does not judge". Again, the lines there already,
+  none put in, warned.
+- **`cpi/list/check`**: the format only: every line of the list's
+  format, a route of the notation, a commit line naming a line above it
+  (`<line>'s point`); each log entry of its shape. Nothing judged: the
+  log not walked.
 
 ## The steps measured
 

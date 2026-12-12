@@ -4,7 +4,7 @@ What the actions share: a task's list and log, its maintenance, where they read,
 
 ## Parts
 
-- `steps.js`: a task's list and log, read and walked (`parseList`, `readLog`, `append`, `walk`, `closing`).
+- `steps.js`: a task's list and log, their format checked at each read and at `append`, walked: each entry placed, none judged (`parseList`, `readLog`, `append`, `walk`, `closing`).
 - `list.js`: the list's maintenance, lines put in after the position: commit lines, routes (`commitsDue`, `routeOf`, `routeLines`, `insert`).
 - `layer.js`: where the actions read, a task's layer or CPI's main (`whereOf`, `readLayer`, `wipTasks`, `backlogFirst`, `pagesOf`).
 - `next.js`: the next line of a walked list, said; a task in progress read from its remote branch (`nextOf`, `taskOf`).

@@ -27,5 +27,5 @@ What it put in logged at `info`.
 
 ## Errors
 
-- The folder not a layer; its list not of the format, or its log not
-  walking with it.
+- The folder not a layer; its list or its log not of the format, or an
+  entry the walk cannot place (naming no line at or below the position).

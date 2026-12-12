@@ -9,17 +9,17 @@ The tests of base-engineering-cpi, a section per file, each test by its name.
 - commits: again, none put in, nothing written
 - commits: only after the position, nothing above it changed
 - route --evaluate: a failure's evaluation put in directly after the failed line, its side
-- route: after a failure, refused until its evaluation is in
+- route: after a failure, no evaluation in, the route put directly after the failed line
 - route: the route the failed line carries, 5 to 4, put in after its evaluation
 - route: again, the route's lines there already, nothing put in, warned
-- route: a 9.n its 9.n again; the route first, then the evaluation's done; once that done is logged, refused
+- route: a 9.n its 9.n again; the route first, then the evaluation's done; once that done is logged, after it
 - route: 11 a plan reset, a commit, the plan's item's 9.n, 10, 11; its title plan.md's last item
 - route: one given, --route; the lines given
 - route: a halt lifted by a new evaluation put in after it, the route then after that
-- check: well formed, its log walked with it
-- check: every malformed line named; a route not of the notation; a log that does not walk
+- check: well formed, its lines and its log's entries
+- check: every malformed line named; a route not of the notation; a log entry not of its shape
 - check: a commit line naming no line, or none above it, refused
-- check: nothing at or above the position changed against an earlier copy, a file or a revision
+- check: the format only, the list's validity not judged: a log out of the list's order, a line above the position changed
 
 ## `measure.test.js`
 
@@ -31,7 +31,7 @@ The tests of base-engineering-cpi, a section per file, each test by its name.
 - cpi/measure: a stand-in layer measured, its logs as they were; nothing written
 - cpi/measure: a run on a step the list does not have, said
 - cpi/measure: no log.jsonl, no tool runs, each step its span only, said
-- cpi/measure: not a layer, or a log that does not walk, thrown
+- cpi/measure: not a layer, or an entry naming no line at or below the position, thrown; a log once refused measured
 
 ## `next.test.js`
 
@@ -45,7 +45,7 @@ The tests of base-engineering-cpi, a section per file, each test by its name.
 - a layer: resume, on to the next line; route, the route's lines next
 - a layer: halt, halted at the line failed, nothing to run; lifted by a new evaluation after it
 - a layer: the list's end
-- a layer: a log that does not walk with its list thrown
+- a layer: a log once refused answered, each entry placed where it names its line; one naming no line at or below the position thrown
 - neither a layer nor main: thrown, said
 - main: the tasks in progress, each its next line from its layer's remote branch, its commit as fetched named; one not read, said
 - main: nothing in progress, the backlog's first; the backlog empty, said
@@ -73,15 +73,16 @@ The tests of base-engineering-cpi, a section per file, each test by its name.
 - the list: a malformed line refused, named
 - the walk: numbered lines by their number, commit lines by their position
 - the walk: a failure's route, after its evaluation, walked as any other
-- the walk: after a failure, or a halt, an evaluation the next entry, else refused
-- the walk: a log out of the list's order refused
+- the walk: after a failure, or a halt, the next entry placed as any, the state the position's
+- the walk: each entry placed at the first line naming it from the position down; one naming no line at or below the position thrown
+- the walk: its limit, a line repeated directly below the position not reached, each entry naming it on the position
 - the log's entries: each of the shape, a bad one refused
-- the walk: a failure's evaluation, its done with its outcome; an outcome on no other line
+- the walk: a failure's evaluation, its done with its outcome; one without, or an outcome on another line, placed as any
 - the log: appended to only, an existing line never rewritten
 - today's format: a list of numbered lines only, every entry a step, read as it is
-- the headline log's entries: with, checkpoint, signedOff, researcher accepted where allowed, refused elsewhere and malformed
-- the walk: a signed-off with the collaborator, on a C line only
-- the walk: a C line's checkpoint, after its done or its sign-off, once, before the next line
-- the walk: a commit line's signedOff checked against the log
+- the headline log's entries: with, checkpoint, signedOff, researcher of the shape accepted, malformed refused; who signs off, who checkpoints and the researcher's step not judged
+- the walk: a signed-off with the collaborator placed as any, on any line
+- the walk: a checkpoint places nothing, wherever it is
+- the walk: a commit line's signedOff placed as written, not checked; closing says the walk's
 - closing: the commit line next, the line it closes, its ending entry and signedOff from the walk
-- the walk: the researcher's run at 4, before 4's own entry
+- the walk: the researcher's run places nothing, wherever it is

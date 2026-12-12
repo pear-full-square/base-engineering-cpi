@@ -1,11 +1,12 @@
 // route: cpi/list/route, a route's lines put directly after the position
 // (README.md beside it): the route its line carries, or one given, or the
-// lines given; after a failure its evaluation first (--evaluate), the
-// route's lines then after the evaluation line; nothing at or above the
-// position changed.
+// lines given; a failure's evaluation line (--evaluate), the route's lines
+// then after it while it is not yet logged; nothing at or above the
+// position changed. Where the list stands is the walk's, judged by none: the
+// route the task leader's.
 import { readFileSync, writeFileSync, existsSync } from 'bare-fs'
 import { join } from 'bare-path'
-import { named, parseLine, parseList, isEvaluation, evaluationLine, failedOf } from '../../lib/steps.js'
+import { named, parseLine, parseList, evaluationLine, failedOf } from '../../lib/steps.js'
 import { routeOf, parseRoute, routeLines, planItem, insert, anchorOf } from '../../lib/list.js'
 import { readLayer, whereOf, LIST, PLAN } from '../../lib/layer.js'
 
@@ -22,20 +23,16 @@ export async function route (exec, { args = [], flags = {} } = {}) {
   const at = typeof flags.at === 'string' ? flags.at : '.'
   if (whereOf(at) !== 'layer') throw new Error(`${at}: not a task's layer, no ${LIST}`)
   const { text, list, w } = await exec.step('read', r => `The list read, ${r.list.length} lines, its position ${r.w.position ? named(r.w.position) : 'none'}.`, () => readLayer(at))
-  const next = list[w.index + 1]
-  const evaluated = !w.open && next && isEvaluation(next)
   let anchor
   let lines
   if (flags.evaluate) {
-    // a failure's evaluation, after a failed or a halt: directly after the position
-    if (!w.failed && !w.halted) throw new Error(`No failure to evaluate: the log's last entry ${w.last ? `${w.last.event}, ` : 'none, '}neither a failure nor a halt`)
+    // the evaluation of the position's line (back past an evaluation, the
+    // line failed), directly after it; none without a position
+    if (w.index < 0) throw new Error('No position: no line placed yet, none to evaluate')
     anchor = w.index
     lines = [evaluationLine(failedOf(list, w.index))]
   } else {
-    if ((w.failed || w.halted) && !evaluated) throw new Error(`${w.failed ? `${named(w.position)} failed` : `Halted at ${named(failedOf(list, w.index))}`}: its evaluation put in first (--evaluate), then a route after it`)
     anchor = anchorOf(list, w)
-    // the route's lines first, then the evaluation's done: once logged, no route after it
-    if (anchor >= 0 && anchor === w.index && isEvaluation(list[anchor])) throw new Error(`${named(list[anchor])}, ${named(failedOf(list, anchor))}'s evaluation, logged already: a route's lines put in before its done, not after`)
     // the lines: given, else from a route, given or the failed line's own
     // (the anchor's, no evaluation)
     const source = anchor >= 0 ? failedOf(list, anchor) : null

@@ -2,9 +2,10 @@
 
 A task's steps measured from its layer's logs, reading only: per step the time spent, the tool runs, the failures.
 
-Its list and step log walked together (`lib/steps.js`), its tool log,
-`log.jsonl`, read (`lib/measure.js`); what each counts: the module's
-README, "The steps measured". Nothing written.
+Its list and step log walked together (`lib/steps.js`, each entry
+placed, none judged), its tool log, `log.jsonl`, read
+(`lib/measure.js`); what each counts: the module's README, "The steps
+measured". Nothing written.
 
 ## Signature
 
@@ -32,6 +33,7 @@ What it said logged at `info`.
 ## Errors
 
 - The folder not a layer.
-- A list not of the format, or a log that does not walk with it.
+- A list or a step log not of the format, or an entry the walk cannot
+  place (naming no line at or below the position).
 - A tool log entry not of its shape, or an answered entry not of the
   boundary's line, named by its line.
