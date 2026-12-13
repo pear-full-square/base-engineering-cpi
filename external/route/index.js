@@ -51,7 +51,7 @@ export async function route (exec, { args = [], flags = {} } = {}) {
     exec.log('warn', 'again', said)
     return said
   }
-  const out = insert(text, list, anchor, lines)
+  const out = insert(text, anchor, lines)
   await exec.step('write', `${LIST} written, ${lines.length} lines put in after ${from}.`, () => {
     parseList(out)
     writeFileSync(join(at, LIST), out)

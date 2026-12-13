@@ -16,7 +16,7 @@ export async function commits (exec, { flags = {} } = {}) {
     exec.log('info', 'none', 'No commit line to put in: each there already.')
     return 'No commit line to put in: each there already.'
   }
-  const out = insertAll(text, list, due.map(k => ({ index: k, lines: [commitLine(list[k])] })))
+  const out = insertAll(text, due.map(k => ({ index: k, lines: [commitLine(list[k])] })))
   await exec.step('write', `${LIST} written, ${due.length} commit lines put in.`, () => {
     parseList(out)
     writeFileSync(join(at, LIST), out)

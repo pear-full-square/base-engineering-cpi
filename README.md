@@ -140,7 +140,8 @@ Lines put in after the position only, nothing at or above it changed;
   (a commit line after the line before it), or `9.n` (the plan's item's
   line, a reset's: `plan.md`'s last item, or `--item=<n>`, its title
   `plan.md`'s or `--title=`; its directive, side and action the last
-  `9.n` line's; a commit directly after an evaluation closing the line
+  `9.n` line's; its what `plan.md's item <n>; route: 9.<n>`, its own
+  number its route; a commit directly after an evaluation closing the line
   failed). After an evaluation the route the failed line carries. The
   defaults: 5 `route: 4, commit, 5`; a `9.n` its own number; 11 `route:
   commit, 9.n, 10, 11`. Where a route goes so its lines are reached:

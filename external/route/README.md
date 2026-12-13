@@ -27,7 +27,7 @@ line's number (that line again, as the list has it last), `commit` (a
 commit line after the line before it; after an evaluation, closing the
 line failed), or `9.n` (the plan's item's line, a reset's: its
 directive, side and action the last `9.n` line's, its what `plan.md's
-item <n>`).
+item <n>; route: 9.<n>`, its own number its route, as every `9.n`'s).
 
 ## Signature
 

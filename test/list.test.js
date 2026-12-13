@@ -145,11 +145,26 @@ test('route: 11 a plan reset, a commit, the plan\'s item\'s 9.n, 10, 11; its tit
   const plan = '# Plan\n\n## Items\n\n1. **The log**: the log.\n2. **The dispatcher**: next.\n3. **The `fix`**: what 11 found.\n'
   const dir = await evaluated(TEMPLATE, events, { 'plan.md': plan })
   await route(standInExec(), form(dir))
-  t.alike(listOf(dir).slice(7, 13).map(l => l.text), [TEMPLATE[7], evaluation('11'), commit('11'), '- 9.3. [C cloud] The fix: plan.md\'s item 3 (the implementer, then the reviewer)', TEMPLATE[6], TEMPLATE[7]])
+  t.alike(listOf(dir).slice(7, 13).map(l => l.text), [TEMPLATE[7], evaluation('11'), commit('11'), '- 9.3. [C cloud] The fix: plan.md\'s item 3; route: 9.3 (the implementer, then the reviewer)', TEMPLATE[6], TEMPLATE[7]])
   const flagged = await evaluated(TEMPLATE, events)
   await route(standInExec(), form(flagged, [], { item: '4', title: 'Another fix' }))
-  t.is(listOf(flagged)[10].text, '- 9.4. [C cloud] Another fix: plan.md\'s item 4 (the implementer, then the reviewer)', 'the item and its title given')
+  t.is(listOf(flagged)[10].text, '- 9.4. [C cloud] Another fix: plan.md\'s item 4; route: 9.4 (the implementer, then the reviewer)', 'the item and its title given')
   await t.exception(route(standInExec(), form(await evaluated(TEMPLATE, events))), /the plan's item not given/, 'neither plan.md nor the flags: refused')
+})
+
+test('route: a reset\'s 9.n, put in by a route, failed: routed by the route it carries, its own number, no --route', async (t) => {
+  const events = [ev('done', '0'), ev('done', '4'), ev('signed-off', '5', 'reviewer'), ev('skipped', '7'), ev('done', '9.1', 'implementer'), ev('signed-off', '9.1', 'reviewer'), ev('done', '9.2', 'implementer'), ev('signed-off', '9.2', 'reviewer'), ev('skipped', '10'), ev('done', '11'), ev('failed', '11', 'task-leader', 'a change in the package')]
+  const plan = '# Plan\n\n## Items\n\n1. **The log**: the log.\n2. **The dispatcher**: next.\n3. **The `fix`**: what 11 found.\n'
+  const dir = await evaluated(TEMPLATE, events, { 'plan.md': plan })
+  await route(standInExec(), form(dir))
+  const reset = listOf(dir)[10].text
+  t.is(reset, '- 9.3. [C cloud] The fix: plan.md\'s item 3; route: 9.3 (the implementer, then the reviewer)', 'the reset\'s 9.n, as route put it in')
+  // 11's evaluation logged (route), its commit line, then the reset's 9.3 done and failed
+  const more = [{ ...at('done', 9, 'task-leader', 'a plan reset'), outcome: 'route' }, point(10, false), ev('done', '9.3', 'implementer'), ev('failed', '9.3', 'task-leader', 'its tests failed')]
+  writeFileSync(join(dir, 'steps.jsonl'), readFileSync(join(dir, 'steps.jsonl'), 'utf8') + more.map(e => JSON.stringify(e)).join('\n') + '\n')
+  await route(standInExec(), form(dir, [], { evaluate: true }))
+  await route(standInExec(), form(dir))
+  t.alike(listOf(dir).slice(10, 13).map(l => l.text), [reset, evaluation('9.3'), reset], 'the reset\'s 9.n again, after its evaluation')
 })
 
 test('route: one given, --route; the lines given', async (t) => {

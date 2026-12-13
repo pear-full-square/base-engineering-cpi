@@ -14,6 +14,7 @@ The tests of base-engineering-cpi, a section per file, each test by its name.
 - route: again, the route's lines there already, nothing put in, warned
 - route: a 9.n its 9.n again; the route first, then the evaluation's done; once that done is logged, after it
 - route: 11 a plan reset, a commit, the plan's item's 9.n, 10, 11; its title plan.md's last item
+- route: a reset's 9.n, put in by a route, failed: routed by the route it carries, its own number, no --route
 - route: one given, --route; the lines given
 - route: a halt lifted by a new evaluation put in after it, the route then after that
 - check: well formed, its lines and its log's entries
