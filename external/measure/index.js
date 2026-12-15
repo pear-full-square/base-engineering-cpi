@@ -5,7 +5,6 @@
 import { readFileSync, existsSync } from 'bare-fs'
 import { join } from 'bare-path'
 import { readLayer, whereOf, LIST, TOOL_LOG } from '../../lib/layer.js'
-import { named } from '../../lib/steps.js'
 import { parseToolLog, runsOf, measureOf } from '../../lib/measure.js'
 
 const minutes = ms => `${Math.round(ms / 60000)} min`
@@ -20,7 +19,7 @@ export async function measure (exec, { flags = {} } = {}) {
   const m = measureOf(list, events, runs)
   const t = m.total
   // a step the runs name that the list does not have, said
-  const unlisted = m.steps.filter(s => !list.some(l => named(l) === s.step)).map(s => s.step)
+  const unlisted = m.steps.filter(s => !list.some(l => l.label === s.step)).map(s => s.step)
   const said = [
     `Measured: ${m.steps.length} steps, ${minutes(t.timeMs)} logged (${t.from ?? 'no entry'} to ${t.to ?? 'no entry'}); ${t.runs} tool runs, ${t.runsMs} ms, ${t.runsNotOk} not ok; ${t.failed} failed entries.`,
     there ? `With no step (task_step null): ${m.between.runs} runs, ${m.between.runsMs} ms, ${m.between.runsNotOk} not ok.` : `No ${TOOL_LOG} in the layer: no tool runs recorded; each step's time its span only.`,

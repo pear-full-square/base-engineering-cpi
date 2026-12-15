@@ -1,9 +1,9 @@
 # close
 
-A task closed in CPI's `wip/`, step 17: its block removed, its line and every line beneath it.
+A task closed in CPI's `wip/`, after the task: its block removed, its line and every line beneath it.
 
-The lines it pulled in, at 1 or later, go with it. The file edited
-only, the task leader committing on `main` (the module's README,
+The lines it pulled in, when taken up or later, go with it. The file
+edited only, the task leader committing on `main` (the module's README,
 "Pulling in").
 
 ## Signature

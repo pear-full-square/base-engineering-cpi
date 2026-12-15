@@ -20,32 +20,33 @@ Nothing written, nothing run: the task leader runs the line.
 
 What it found, said:
 
-- `Next: <line>, <title> [<directive> <side>]: <what>; its action
-  <action>.`
-- `Awaiting: <line>, <title>, done, its sign-off awaited (the
-  reviewer).`
+- `Next: <line> [<directive> <side>]: <what>; its action <action>.`
+- `Awaiting: <line>, done, its sign-off awaited (the reviewer).`
 - A failure the position's, no evaluation after it: `Evaluate the
-  failure of <line>, <title> (<note>): its evaluation put in,
-  cpi/list/route --evaluate; then resume, route or halt, ...`; no line
-  to run.
+  failure of <line> (<note>): its evaluation to add, cpi/list/route
+  --evaluate; then resume, route or halt, ...`; no line to run.
 - An evaluation's `halt` the position's, no new evaluation after
-  it: `Halted at <line>, <title>: nothing to run; the halt lifted by a
-  new evaluation put in after it, cpi/list/route --evaluate, ...`.
+  it: `Halted at <line>: nothing to run; the halt lifted by a new
+  evaluation added after it, cpi/list/route --evaluate, ...`.
+- An evaluation the position's (failed or halted) naming no line above
+  it: `Nothing to evaluate: <line> names no line above it; ...`; no line
+  to run.
 - An evaluation next: its line said, then `Its entry done with its
   outcome, resume, route, halt; ...`.
-- `The list's end: <line>, <title>, the last line logged.`
+- `The list's end: <line>, the last line logged.`
 - On main: `In progress: <n> tasks.`, then a line a task, `<label>:
   origin/task/<label> as fetched, <short hash> of <date>:` and its next
   line said, or `not read, <why>`; none in progress,
   `Nothing in progress; the backlog's first: <label>: <text>`, or `the
   backlog empty`.
 
-`<line>` its number, or `line <position>`. Attached: on a layer `next`
-(`line`), the line, `{ position, step, directive, side, title, what,
-action, awaiting, last }`, or `{ evaluate, command, last }`, `{ halted,
-command, last }`; on main `tasks` (`tasks`), a task each, `{ label, ref,
-commit, date, said, next }` or `{ label, problem }`; or `backlog`
-(`line`). What it said logged at `info`.
+`<line>` as the log names it, its label with its pointer (`evaluate
+push`, `commit`). Attached: on a layer `next` (`line`), the line, `{
+position, step, directive, side, label, what, action, awaiting, last
+}`, `step` the log's step for it, or `{ evaluate, command, last }`, `{ halted, command, last
+}`, `{ unnamed, last }`; on main `tasks` (`tasks`), a task each, `{
+label, ref, commit, date, said, next }` or `{ label, problem }`; or
+`backlog` (`line`). What it said logged at `info`.
 
 ## Errors
 

@@ -1,6 +1,6 @@
-// close: cpi/wip/close <label>, step 17 (README.md beside it): the task's
-// block removed from wip/, its line and every line beneath it; the file
-// edited, nothing committed.
+// close: cpi/wip/close <label>, after the task (README.md beside it): the
+// task's block removed from wip/, its line and every line beneath it; the
+// file edited, nothing committed.
 import { writeFileSync } from 'bare-fs'
 import { join } from 'bare-path'
 import { WIP, closed } from '../../lib/wip.js'

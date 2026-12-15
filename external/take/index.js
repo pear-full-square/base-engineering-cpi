@@ -1,6 +1,6 @@
-// take: cpi/wip/take <label>, step 1 (README.md beside it): the task's
-// backlog line and each line its closing clause pulls in moved from CPI's
-// backlog to wip/, the pulled-in beneath it, each as it is; the files
+// take: cpi/wip/take <label>, before the task (README.md beside it): the
+// task's backlog line and each line its closing clause pulls in moved from
+// CPI's backlog to wip/, the pulled-in beneath it, each as it is; the files
 // edited, nothing committed.
 import { writeFileSync } from 'bare-fs'
 import { join } from 'bare-path'

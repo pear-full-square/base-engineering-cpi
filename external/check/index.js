@@ -3,22 +3,20 @@
 // by no tool.
 import { readFileSync, existsSync } from 'bare-fs'
 import { join } from 'bare-path'
-import { named, parseLine, listLines, parseLog, isCommit, closedBy } from '../../lib/steps.js'
+import { parseLine, listLines, parseLog } from '../../lib/steps.js'
 import { routeOf } from '../../lib/list.js'
 import { whereOf, LIST, LOG } from '../../lib/layer.js'
 
-// Each line's problems, every one: its format, the route it carries, a
-// commit line naming a line above it (`<line>'s point`).
+// Each line's problems, every one: its format, the route it carries.
 function problemsOf (text) {
   const out = []
-  // a line not well formed kept by its position, so the others' stay
+  // a line not well formed its problem, the others still read
   const lines = listLines(text).map((l, k) => {
-    try { return parseLine(l, k + 1) } catch (err) { out.push(err.message); return { position: k + 1, id: null, title: '', what: '' } }
+    try { return parseLine(l, k + 1) } catch (err) { out.push(err.message); return null }
   })
-  for (const [k, line] of lines.entries()) {
-    if (!line.text) continue
-    try { routeOf(line) } catch (err) { out.push(`${named(line)}: ${err.message}`) }
-    if (isCommit(line) && !closedBy(lines, k)) out.push(`${named(line)}: a commit line naming no line above it (\`<line>'s point\`)`)
+  for (const line of lines) {
+    if (!line) continue
+    try { routeOf(line) } catch (err) { out.push(`line ${line.position}: ${err.message}`) }
   }
   return out
 }

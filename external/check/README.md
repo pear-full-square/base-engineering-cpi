@@ -2,11 +2,11 @@
 
 A task's list checked, the format only: its lines, its log's entries.
 
-Every line of the list's format, a route it carries of the notation
-(`route`), a commit line naming a line above it (`<line>'s point`,
-`lib/steps.js`'s `closedBy`), each problem named by its line; each log
-entry of its shape (`lib/steps.js`'s `parseLog`). Nothing judged: the
-log not walked, the list's validity the task leader's.
+Every line of the list's format (`lib/steps.js`'s `parseLine`), a route
+it carries of the notation (`route`), each problem named by its line's
+position; each log entry of its shape (`lib/steps.js`'s `parseLog`).
+Nothing judged: the log not walked, the list's validity the task
+leader's.
 
 ## Signature
 

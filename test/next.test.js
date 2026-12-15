@@ -1,25 +1,20 @@
 // external/next, cpi/next, through the handler with a stand-in exec: on
-// stand-in layers (the next line, numbered or not; a sign-off awaited; a
-// failure the log's last line; the list's end; a log once refused answered,
-// an entry naming no line at or below the position thrown; nothing
-// written), and on a
-// stand-in main (a git repository, a bare one its origin, a task's layer
-// on origin/task/<label>: its tasks in progress and their next line, one
-// not read said; none, the backlog's first; the backlog empty). Removed
-// after.
+// stand-in layers, lines of a task's copy of the template (stand-in.js:
+// the next line by its label, a commit line's commit; a sign-off
+// awaited; a failure the log's last line, its evaluation to add; the list's
+// end; a log once refused answered, an entry naming no line at or below the
+// position thrown; nothing written), and on a stand-in main (a git
+// repository, a bare one its origin, a task's layer on
+// origin/task/<label>: its tasks in progress and their next line, one not
+// read said; none, the backlog's first; the backlog empty). Removed after.
 import test, { hook } from 'brittle'
 import { readFileSync, rmSync } from 'bare-fs'
 import { join } from 'bare-path'
 import { next } from '../index.js'
-import { layer, put, page, logText, ev, at, point, scratch, git, standInExec } from './stand-in.js'
+import { layer, put, page, logText, ev, point, scratch, git, standInExec, COPY } from './stand-in.js'
 
-const LINES = [
-  '- 4. [C cloud] Plan: the plan (the task leader with the collaborator)',
-  '- [A cloud] Commit: 4\'s point, the layer committed and pushed (`commit.js`)',
-  '- 9.1. [C cloud] The log: lib/steps.js (the implementer, then the reviewer)',
-  '- [A cloud] Commit: 9.1\'s point, the layer committed and pushed (`commit.js`)',
-  '- 12. [A local] Push: `--dry-run` first (`push.js`)'
-]
+const line = label => COPY.find(l => l.includes(`] ${label}: `))
+const LINES = [line('plan'), COPY[2], line('module'), COPY[9], line('push')]
 const dirs = []
 const said = async (lines, events, flags = {}) => {
   const dir = layer(lines, events)
@@ -30,91 +25,97 @@ const said = async (lines, events, flags = {}) => {
   const after = readFileSync(join(dir, 'steps.md'), 'utf8') + readFileSync(join(dir, 'steps.jsonl'), 'utf8')
   return { a, exec, unchanged: before === after }
 }
+const PLAN_WHAT = 'the legwork first, then `plan.md`, made together; the step list set'
+const PLAN_ACTION = 'the researcher, then the task leader with the collaborator'
 
-test('a layer: the next line not yet logged, its action said, nothing written', async (t) => {
+test('a layer: the next line not yet logged, by its label, its action said, nothing written', async (t) => {
   const { a, exec, unchanged } = await said(LINES, [])
-  t.is(a.message, 'Next: 4, Plan [C cloud]: the plan; its action the task leader with the collaborator.')
-  t.alike(a.attachments[0], { name: 'next', type: 'line', value: { position: 1, step: '4', directive: 'C', side: 'cloud', title: 'Plan', what: 'the plan', action: 'the task leader with the collaborator', awaiting: null, last: null } })
+  t.is(a.message, `Next: plan [C cloud]: ${PLAN_WHAT}; its action ${PLAN_ACTION}.`)
+  t.alike(a.attachments[0], { name: 'next', type: 'line', value: { position: 1, step: 'plan', directive: 'C', side: 'cloud', label: 'plan', what: PLAN_WHAT, action: PLAN_ACTION, awaiting: null, last: null } })
   t.ok(unchanged, 'its list and its log as they were')
   t.alike(exec.entries.map(e => [e.level, e.event]), [['verbose', 'read'], ['info', 'said']], 'its read a step, what it said at info')
 })
 
-test('a layer: a commit line next, unnumbered, named by its position', async (t) => {
-  const { a } = await said(LINES, [ev('done', '4')])
-  t.is(a.message, 'Next: line 2, Commit [A cloud]: 4\'s point, the layer committed and pushed; its action `commit.js`.')
-  t.alike([a.attachments[0].value.position, a.attachments[0].value.step], [2, null])
+test('a layer: a commit line next, by its label', async (t) => {
+  const { a } = await said(LINES, [ev('done', 'plan')])
+  t.is(a.message, 'Next: commit [A cloud]: the layer committed and pushed; its action `commit.js`.')
+  t.alike([a.attachments[0].value.position, a.attachments[0].value.step, a.attachments[0].value.label], [2, 'commit', 'commit'], 'its step commit, as any line\'s')
 })
 
-test('a layer: a sign-off step done, its sign-off awaited', async (t) => {
-  const { a } = await said(LINES, [ev('done', '4'), point(2, false), ev('done', '9.1', 'implementer')])
-  t.is(a.message, 'Awaiting: 9.1, The log, done, its sign-off awaited (the reviewer).')
-  t.is(a.attachments[0].value.awaiting, 'signed-off')
+test('a layer: a sign-off line done, its sign-off awaited', async (t) => {
+  const { a } = await said(LINES, [ev('done', 'plan'), point(false), ev('done', 'module', 'implementer')])
+  t.is(a.message, 'Awaiting: module, done, its sign-off awaited (the reviewer).')
+  t.alike([a.attachments[0].value.awaiting, a.attachments[0].value.step], ['signed-off', 'module'])
 })
 
 test('a layer: the next line on the other side, said as any other', async (t) => {
-  const { a } = await said(LINES, [ev('done', '4'), point(2, false), ev('done', '9.1', 'implementer'), ev('signed-off', '9.1', 'reviewer'), point(4, true)])
-  t.is(a.message, 'Next: 12, Push [A local]: `--dry-run` first; its action `push.js`.')
+  const { a } = await said(LINES, [ev('done', 'plan'), point(false), ev('done', 'module', 'implementer'), ev('signed-off', 'module', 'reviewer'), point(true)])
+  t.is(a.message, 'Next: push [A local]: each package, `--dry-run` first; its action `push.js`.')
 })
 
 test('a layer: the headline log\'s entries, a checkpoint or the researcher\'s run the last, the next line as before, the last named by its own line', async (t) => {
-  const run = await said(LINES, [ev('done', '4', 'researcher', 'the legwork')])
-  t.is(run.a.message, 'Next: 4, Plan [C cloud]: the plan; its action the task leader with the collaborator.', 'the researcher\'s run: 4 still next')
-  t.alike(run.a.attachments[0].value.last, { event: 'done', line: '4', note: 'the legwork' })
-  const cp = await said(LINES, [ev('done', '4'), { ...ev('checkpoint', '4', 'task-leader', 'approved'), outcome: 'approved' }])
-  t.ok(cp.a.message.startsWith('Next: line 2, Commit [A cloud]'), 'a checkpoint: the line after it next')
-  t.alike(cp.a.attachments[0].value.last, { event: 'checkpoint', line: '4', outcome: 'approved', note: 'approved' })
+  const run = await said(LINES, [ev('done', 'plan', 'researcher', 'the legwork')])
+  t.ok(run.a.message.startsWith('Next: plan [C cloud]'), 'the researcher\'s run: plan still next')
+  t.alike(run.a.attachments[0].value.last, { event: 'done', step: 'plan', note: 'the legwork' })
+  const cp = await said(LINES, [ev('done', 'plan'), { ...ev('checkpoint', 'plan', 'task-leader', 'approved'), outcome: 'approved' }])
+  t.ok(cp.a.message.startsWith('Next: commit [A cloud]'), 'a checkpoint: the line after it next')
+  t.alike(cp.a.attachments[0].value.last, { event: 'checkpoint', step: 'plan', outcome: 'approved', note: 'approved' })
 })
 
-const EVAL = '- [C cloud] Evaluate failure: 9.1\'s failure; resume, route or halt (the task leader with the collaborator)'
-const failedLog = () => [ev('done', '4'), point(2, false), ev('done', '9.1', 'implementer'), ev('failed', '9.1', 'task-leader', 'its tests failed')]
-const outcome = (line, o, note = `evaluated: ${o}`) => ({ ...at('done', line, 'task-leader', note), outcome: o })
+const EVAL = '- [C cloud] evaluate module: module\'s failure; resume, route or halt (the task leader with the collaborator)'
+const failedLog = () => [ev('done', 'plan'), point(false), ev('done', 'module', 'implementer'), ev('failed', 'module', 'task-leader', 'its tests failed')]
+const outcome = (o, note = `evaluated: ${o}`) => ({ ...ev('done', 'evaluate module', 'task-leader', note), outcome: o })
 
-test('a layer: a failure the log\'s last entry, its evaluation to put in, not the next line', async (t) => {
+test('a layer: a failure the log\'s last entry, its evaluation to add, not the next line', async (t) => {
   const { a } = await said(LINES, failedLog())
-  t.is(a.message, 'Evaluate the failure of 9.1, The log (its tests failed): its evaluation put in, cpi/list/route --evaluate; then resume, route or halt, the task leader with the collaborator.')
-  t.alike(a.attachments[0].value, { evaluate: '9.1', command: 'cpi/list/route --evaluate', last: { event: 'failed', line: '9.1', note: 'its tests failed' } })
+  t.is(a.message, 'Evaluate the failure of module (its tests failed): its evaluation to add, cpi/list/route --evaluate; then resume, route or halt, the task leader with the collaborator.')
+  t.alike(a.attachments[0].value, { evaluate: 'module', command: 'cpi/list/route --evaluate', last: { event: 'failed', step: 'module', note: 'its tests failed' } })
   t.absent(a.message.includes('Next:'), 'the old next line not offered')
 })
 
-test('a layer: the evaluation in, next; its outcome to log', async (t) => {
+test('a layer: the evaluation in, next, by its label and pointer; its outcome to log', async (t) => {
   const { a } = await said([...LINES.slice(0, 3), EVAL, ...LINES.slice(3)], failedLog())
-  t.is(a.message, `Next: line 4, Evaluate failure [C cloud]: 9.1's failure; resume, route or halt; its action the task leader with the collaborator. Its entry done with its outcome, resume, route, halt; on route, the route's lines put in after it first (cpi/list/route), then its done logged.`)
+  t.is(a.message, 'Next: evaluate module [C cloud]: module\'s failure; resume, route or halt; its action the task leader with the collaborator. Its entry done with its outcome, resume, route, halt; on route, the route\'s lines added after it first (cpi/list/route), then its done logged.')
+  t.is(a.attachments[0].value.step, 'evaluate module', 'its step the label with its pointer')
 })
 
 test('a layer: resume, on to the next line; route, the route\'s lines next', async (t) => {
-  let r = await said([...LINES.slice(0, 3), EVAL, ...LINES.slice(3)], [...failedLog(), outcome(4, 'resume')])
-  t.ok(r.a.message.startsWith('Next: line 5, Commit [A cloud]: 9.1\'s point'), 'resume: the next line')
+  let r = await said([...LINES.slice(0, 3), EVAL, ...LINES.slice(3)], [...failedLog(), outcome('resume')])
+  t.ok(r.a.message.startsWith('Next: commit [A cloud]'), 'resume: the next line')
   t.is(r.a.attachments[0].value.last.outcome, 'resume')
-  r = await said([...LINES.slice(0, 3), EVAL, LINES[2], ...LINES.slice(3)], [...failedLog(), outcome(4, 'route')])
-  t.ok(r.a.message.startsWith('Next: 9.1, The log [C cloud]'), 'route: its lines put in after the evaluation, the first next')
-  t.ok(r.a.message.endsWith('Its evaluation\'s outcome route: the route\'s lines, put in before it, next.'), 'route: the reminder said')
+  r = await said([...LINES.slice(0, 3), EVAL, LINES[2], ...LINES.slice(3)], [...failedLog(), outcome('route')])
+  t.ok(r.a.message.startsWith('Next: module [C cloud]'), 'route: its lines added after the evaluation, the first next')
+  t.ok(r.a.message.endsWith('Its evaluation\'s outcome route: the route\'s lines, added before it, next.'), 'route: the reminder said')
 })
 
 test('a layer: halt, halted at the line failed, nothing to run; lifted by a new evaluation after it', async (t) => {
-  const halted = [...failedLog(), outcome(4, 'halt', 'halted: the collaborator decides later')]
+  const halted = [...failedLog(), outcome('halt', 'halted: the collaborator decides later')]
   let r = await said([...LINES.slice(0, 3), EVAL, ...LINES.slice(3)], halted)
-  t.is(r.a.message, 'Halted at 9.1, The log: nothing to run; the halt lifted by a new evaluation put in after it, cpi/list/route --evaluate, its outcome then resume, route or halt.')
-  t.alike([r.a.attachments[0].value.halted, r.a.attachments[0].value.command], ['9.1', 'cpi/list/route --evaluate'])
+  t.is(r.a.message, 'Halted at module: nothing to run; the halt lifted by a new evaluation added after it, cpi/list/route --evaluate, its outcome then resume, route or halt.')
+  t.alike([r.a.attachments[0].value.halted, r.a.attachments[0].value.command], ['module', 'cpi/list/route --evaluate'])
   r = await said([...LINES.slice(0, 3), EVAL, EVAL, LINES[2], ...LINES.slice(3)], halted)
-  t.ok(r.a.message.startsWith('Next: line 5, Evaluate failure [C cloud]: 9.1\'s failure'), 'a new evaluation after it: the halt lifted, the evaluation next')
-  r = await said([...LINES.slice(0, 3), EVAL, EVAL, LINES[2], ...LINES.slice(3)], [...halted, outcome(5, 'route')])
-  t.ok(r.a.message.startsWith('Next: 9.1, The log'), 'its outcome route: the route\'s lines next')
+  t.ok(r.a.message.startsWith('Next: evaluate module [C cloud]: module\'s failure'), 'a new evaluation after it: the halt lifted, the evaluation next')
+  r = await said([...LINES.slice(0, 3), EVAL, EVAL, LINES[2], ...LINES.slice(3)], [...halted, outcome('route')])
+  t.ok(r.a.message.startsWith('Next: module [C cloud]'), 'the new one\'s entry by its step alone, placed on it: its outcome route, the route\'s lines next')
+  r = await said([EVAL, LINES[4]], [outcome('halt', 'halted')])
+  t.is(r.a.message, 'Nothing to evaluate: evaluate module names no line above it; nothing to run, the list the task leader\'s.', 'an evaluation naming no line above it: that said')
+  t.alike(r.a.attachments[0].value, { unnamed: 'evaluate module', last: { event: 'done', step: 'evaluate module', outcome: 'halt', note: 'halted' } })
 })
 
 test('a layer: the list\'s end', async (t) => {
-  const { a } = await said(LINES, [ev('done', '4'), point(2, false), ev('done', '9.1', 'implementer'), ev('signed-off', '9.1', 'reviewer'), point(4, true), ev('done', '12')])
-  t.is(a.message, 'The list\'s end: 12, Push, the last line logged.')
+  const { a } = await said(LINES, [ev('done', 'plan'), point(false), ev('done', 'module', 'implementer'), ev('signed-off', 'module', 'reviewer'), point(true), ev('done', 'push')])
+  t.is(a.message, 'The list\'s end: push, the last line logged.')
   t.is(a.attachments[0].value.line, null)
 })
 
 test('a layer: a log once refused answered, each entry placed where it names its line; one naming no line at or below the position thrown', async (t) => {
-  let r = await said(LINES, [ev('done', '9.1', 'implementer')])
-  t.is(r.a.message, 'Awaiting: 9.1, The log, done, its sign-off awaited (the reviewer).', '9.1 before 4: placed, its sign-off awaited')
-  r = await said(LINES, [ev('done', '4'), point(2, false), ev('done', '9.1', 'implementer'), { ...ev('checkpoint', '9.1'), outcome: 'approved' }])
-  t.is(r.a.message, 'Awaiting: 9.1, The log, done, its sign-off awaited (the reviewer).', 'a checkpoint before the sign-off: nothing placed')
-  r = await said(LINES, [ev('done', '4'), point(2, false), ev('done', '9.1', 'implementer'), ev('failed', '9.1', 'task-leader', 'its tests failed'), ev('done', '12')])
-  t.is(r.a.message, 'The list\'s end: 12, Push, the last line logged.', 'a failure, then 12: placed, the list\'s end')
-  await t.exception(said(LINES, [ev('done', '12'), ev('done', '4')]), /entry 2 \(done 4\): names no line at or below the position, 12/)
+  let r = await said(LINES, [ev('done', 'module', 'implementer')])
+  t.is(r.a.message, 'Awaiting: module, done, its sign-off awaited (the reviewer).', 'module before plan: placed, its sign-off awaited')
+  r = await said(LINES, [ev('done', 'plan'), point(false), ev('done', 'module', 'implementer'), { ...ev('checkpoint', 'module'), outcome: 'approved' }])
+  t.is(r.a.message, 'Awaiting: module, done, its sign-off awaited (the reviewer).', 'a checkpoint before the sign-off: nothing placed')
+  r = await said(LINES, [ev('done', 'plan'), point(false), ev('done', 'module', 'implementer'), ev('failed', 'module', 'task-leader', 'its tests failed'), ev('done', 'push')])
+  t.is(r.a.message, 'The list\'s end: push, the last line logged.', 'a failure, then push: placed, the list\'s end')
+  await t.exception(said(LINES, [ev('done', 'push'), ev('done', 'plan')]), /entry 2 \(done plan\): names no line at or below the position, push/)
 })
 
 test('neither a layer nor main: thrown, said', async (t) => {
@@ -152,19 +153,19 @@ function main (wip, backlog, layers = {}) {
 
 test('main: the tasks in progress, each its next line from its layer\'s remote branch, its commit as fetched named; one not read, said', async (t) => {
   const dir = main(['- `one`: the first task.', '  - `pulled`: a line it pulls in.', '- `two`: the second task.', '- `three`: no layer yet.'], ['- `later`: a task to do.'], {
-    one: { lines: LINES, events: [ev('done', '4')] },
-    two: { lines: LINES, events: [ev('done', '4'), point(2, false), ev('done', '9.1', 'implementer')] }
+    one: { lines: LINES, events: [ev('done', 'plan')] },
+    two: { lines: LINES, events: [ev('done', 'plan'), point(false), ev('done', 'module', 'implementer')] }
   })
   const exec = standInExec()
   const a = await next(exec, { flags: { at: dir } })
   const [head, ...lines] = a.message.split('\n')
   t.is(head, 'In progress: 3 tasks.')
   const fetched = label => { const [commit, date] = git(dir, 'show', '-s', '--format=%h %cs', `origin/task/${label}`).split(' '); return { commit, date, as: `origin/task/${label} as fetched, ${commit} of ${date}` } }
-  t.is(lines[0], `one: ${fetched('one').as}: Next: line 2, Commit [A cloud]: 4's point, the layer committed and pushed; its action \`commit.js\`.`)
-  t.is(lines[1], `two: ${fetched('two').as}: Awaiting: 9.1, The log, done, its sign-off awaited (the reviewer).`)
+  t.is(lines[0], `one: ${fetched('one').as}: Next: commit [A cloud]: the layer committed and pushed; its action \`commit.js\`.`)
+  t.is(lines[1], `two: ${fetched('two').as}: Awaiting: module, done, its sign-off awaited (the reviewer).`)
   t.alike(['ref', 'commit', 'date'].map(k => a.attachments[0].value[0][k]), ['origin/task/one', fetched('one').commit, fetched('one').date], 'the ref\'s commit as fetched, its short hash and date')
   t.ok(lines[2].startsWith('three: not read, origin/task/three: not there'), 'a task with no layer, said')
-  t.alike(a.attachments[0].value.map(v => [v.label, v.next?.step ?? null]), [['one', null], ['two', '9.1'], ['three', null]], 'the pulled-in line not a task')
+  t.alike(a.attachments[0].value.map(v => [v.label, v.next?.step ?? null]), [['one', 'commit'], ['two', 'module'], ['three', null]], 'the pulled-in line not a task')
   t.is(git(dir, 'status', '--porcelain'), '', 'nothing written')
 })
 

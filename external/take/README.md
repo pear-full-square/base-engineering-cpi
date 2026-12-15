@@ -1,6 +1,6 @@
 # take
 
-A task taken up in CPI's `wip/`, step 1: its backlog line and each line it pulls in moved from the backlog to `wip/`.
+A task taken up in CPI's `wip/` before the task: its backlog line and each line it pulls in moved from the backlog.
 
 The task's line names what it pulls in in its closing clause,
 ``pulls in: `<label>`, `<label>`, ...``, each a backlog line's label; its line

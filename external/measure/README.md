@@ -24,7 +24,9 @@ step (task_step null): <r> runs, <ms> ms, <k> not ok.`, or, no
 step's time its span only.`; runs on a step the list does not have,
 `Runs on steps the list does not have: <step>, ...`. Attached: `measure`
 (`measure`), `{ steps, between, total, toolLog }`: a step each, `{ step,
-title, directive, timeMs, runs, runsMs, failed, runsNotOk }`; `between`,
+group, directive, timeMs, runs, runsMs, failed, runsNotOk }`, `step` the
+line's label, its pointer aside, `group` its number's first part, or
+`null`; `between`,
 the runs with no step, `{ runs, runsMs, runsNotOk }`; the totals, `{
 from, to, timeMs, runs, runsMs, failed, runsNotOk }`; `toolLog` whether
 `log.jsonl` was there.
