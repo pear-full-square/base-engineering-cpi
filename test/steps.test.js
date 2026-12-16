@@ -7,15 +7,17 @@
 // checkpoint, signedOff, the researcher) of the shape accepted, malformed
 // refused. The walk places, it does not judge: each entry at the first
 // line naming it from the position down, a repeated label below the
-// position; one naming no line there thrown, the one throw; a checkpoint
-// and the researcher's run placing nothing. A commit line closing each
+// position; one naming no line there thrown, the one throw (walkOver, for
+// cpi-task, keeping it, going on over it); a checkpoint and the
+// researcher's run placing nothing. The entries read as written, unchecked
+// (parseEntries, readEntries, cpi-task's). A commit line closing each
 // line back to the commit line above; an evaluation the nearest line above
 // with its pointer's label.
 import test from 'brittle'
 import { readFileSync, writeFileSync, rmSync } from 'bare-fs'
 import { join } from 'bare-path'
-import { parseList, parseLine, readList, checkEvent, STEP, readLog, append, walk, closing, closedBy, failedOf, named, signs, isCommit, isEvaluation, evaluationLine, EVENTS, ACTORS, OUTCOMES, CHECKPOINTS } from '../index.js'
-import { page, ev, point, scratch, commit, TEMPLATE, COPY } from './stand-in.js'
+import { parseList, parseLine, readList, checkEvent, STEP, readLog, append, walk, walkOver, parseEntries, readEntries, readLayerOver, parseLog, closing, closedBy, failedOf, named, signs, isCommit, isEvaluation, evaluationLine, EVENTS, ACTORS, OUTCOMES, CHECKPOINTS } from '../index.js'
+import { page, ev, point, scratch, commit, layer, TEMPLATE, COPY } from './stand-in.js'
 
 const LINES = COPY
 const LIST = page(LINES)
@@ -164,6 +166,41 @@ test('the walk: its limit, a line repeated directly below the position not reach
   walked(t, 'the copy\'s done: on the position again', [...open, ev('signed-off', 'module', 'reviewer'), ev('done', 'module', 'implementer')], copied, 'module', 'module', { index: 8, open: true })
 })
 
+test('walkOver: an entry naming no line at or below the position kept, not thrown, the walk going on over it; an in-order log walk\'s', (t) => {
+  const inOrder = [ev('done', 'open'), ev('done', 'plan'), point(false), ev('done', 'plan-review')]
+  const { unplaced, ...over } = walkOver(list, inOrder)
+  t.alike(unplaced, [], 'in order, none kept')
+  t.alike(over, walk(list, inOrder), 'in order, walk\'s own')
+  const late = ev('done', 'open', 'task-leader', 'open again, out of order')
+  const out = [ev('done', 'open'), ev('done', 'plan'), late, point(false)]
+  const w = walkOver(list, out)
+  t.alike(w.unplaced, [{ n: 3, entry: late }], 'the entry not placed, by its line in the log')
+  t.alike([place(w.position), place(w.next), w.index], ['commit@3', 'plan-review', 2], 'the walk gone on over it, the entries after it placed')
+  t.alike(w.last, out.at(-1), 'the last entry the log\'s, placed')
+  t.alike(walkOver(list, [...out, late]).last, out.at(-1), 'an unplaced entry last: last the last placed')
+  t.alike(walk(list, out.slice(0, 2)).last, out[1], 'walk\'s last as it was')
+  t.exception(() => walk(list, out), /entry 3 \(done open\): names no line at or below the position, plan; not placed/, 'walk\'s throw as it was')
+  const none = walkOver(list, [ev('done', 'nowhere')])
+  t.alike([none.position, none.index, place(none.next), none.unplaced.map(u => u.n)], [null, -1, 'open', [1]], 'none placed: no position')
+  const dir = layer(LINES, out)
+  const r = readLayerOver(dir)
+  t.alike([r.list.length, r.events.length, r.w.unplaced.map(u => u.n), place(r.w.position)], [list.length, 4, [3], 'commit@3'], 'a layer read, walked over')
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('the entries read as written: parseEntries, readEntries, their shape not checked again; a line not JSON, or unended, thrown', (t) => {
+  const odd = { ...ev('done', 'plan'), by: 'session' }
+  const text = JSON.stringify(ev('done', 'open')) + '\n' + JSON.stringify(odd) + '\n'
+  t.alike(parseEntries(text)[1], odd, 'an entry not of the shape, as written')
+  t.exception(() => parseLog(text), /steps\.jsonl:2: not a step log entry/, 'parseLog\'s check as it was')
+  t.alike(parseEntries(''), [], 'empty')
+  const dir = scratch('cpi-entries-')
+  t.alike(readEntries(join(dir, 'steps.jsonl')), [], 'no file')
+  rmSync(dir, { recursive: true, force: true })
+  t.exception(() => parseEntries('{"event":\n', 'log'), /log:1: not a JSON line/)
+  t.exception(() => parseEntries(text.slice(0, -1)), /steps\.jsonl: its last line unended/)
+})
+
 test('the log\'s entries: each of the shape, its step a label with its pointer, a bad one refused', (t) => {
   for (const event of EVENTS) {
     const e = { ...ev(event, 'package', { 'signed-off': 'reviewer', checkpoint: 'task-leader' }[event] ?? 'implementer'), ...(event === 'checkpoint' ? { outcome: 'approved' } : {}) }
@@ -275,7 +312,10 @@ test('the headline log\'s entries: with, checkpoint, signedOff, researcher of th
   bad({ ...ev('signed-off', 'package', 'reviewer'), signedOff: true }, /signedOff on a done only/)
   ok(ev('done', 'plan-review', 'researcher'), 'the researcher\'s entry on another line: not judged')
   ok(ev('failed', 'plan', 'researcher'), 'the researcher\'s failed: not judged')
-  t.alike(Object.keys(JSON.parse(append(join(scratch('cpi-log-'), 'steps.jsonl'), { event: 'signed-off', step: 'module', by: 'task-leader', note: 'settled', with: 'collaborator' }))), ['time', 'event', 'step', 'by', 'with', 'note'], 'with after by')
+  const dir = scratch('cpi-log-')
+  try {
+    t.alike(Object.keys(JSON.parse(append(join(dir, 'steps.jsonl'), { event: 'signed-off', step: 'module', by: 'task-leader', note: 'settled', with: 'collaborator' }))), ['time', 'event', 'step', 'by', 'with', 'note'], 'with after by')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
 test('the walk: a signed-off with the collaborator placed as any, on any line', (t) => {

@@ -4,7 +4,9 @@
 // folder made for a test with a list (steps.md) and a log (steps.jsonl); a
 // stand-in exec, a handler's execution context, its log and step only, its
 // entries kept; entries of the log's shape, a minute apart; git run in a
-// folder.
+// folder; a stand-in CPI, a git checkout whose origin is a bare repository
+// of a scratch folder, its orgs.json organisations of their own (none of
+// the real names), and a git repository with its bare origin.
 import { mkdirSync, writeFileSync, mkdtempSync } from 'bare-fs'
 import { join, dirname } from 'bare-path'
 import os from 'bare-os'
@@ -100,4 +102,32 @@ export function standInExec () {
     return r
   }
   return { log, step, entries }
+}
+
+// The stand-in organisations, by role: none of the real names, so nothing
+// read from them is written in the code.
+export const ORGS_LIST = { 'pkg-org': { role: 'packages' }, 'mod-org': { role: 'modules' }, 'tp-org': { role: 'third-party' } }
+
+// A git repository at dir, on main, its files committed, its origin a bare
+// repository at <origins>/<repo>.git (pushed); -> its commit.
+export function repository (dir, origins, repo, files = {}) {
+  const origin = join(origins, `${repo}.git`)
+  mkdirSync(dirname(origin), { recursive: true })
+  git(dirname(origin), 'init', '-q', '--bare', '-b', 'main', origin)
+  mkdirSync(dir, { recursive: true })
+  git(dir, 'init', '-q', '-b', 'main')
+  for (const [f, v] of Object.entries(files)) put(dir, f, v)
+  git(dir, 'add', '-A')
+  git(dir, 'commit', '-q', '--allow-empty', '-m', 'base')
+  git(dir, 'remote', 'add', 'origin', origin)
+  git(dir, 'push', '-q', 'origin', 'main')
+  return git(dir, 'rev-parse', 'HEAD')
+}
+
+// A stand-in CPI at dir, its repository repo (its origin's path ending in
+// <repo>.git): orgs.json the organisations given, more files ({ path: text
+// }); -> dir.
+export function cpiCheckout (dir, origins, { repo = 'test-org/cpi-z', orgs = ORGS_LIST, files = {} } = {}) {
+  repository(dir, origins, repo, { 'orgs.json': JSON.stringify(orgs, null, 2) + '\n', 'backlog/README.md': '# Backlog\n', 'wip/README.md': '# WIP\n', ...files })
+  return dir
 }

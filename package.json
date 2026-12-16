@@ -1,7 +1,7 @@
 {
   "name": "base-engineering-cpi",
   "version": "0.1.0",
-  "description": "Module: CPI's functionality, a function each entry of haiccing/base-engineering-cpi: the next line of a task's list, the list's maintenance, a task's steps measured, and a task's lines in CPI's wip/.",
+  "description": "Module: CPI's shared code, imported by base-engineering-cpi-task and base-engineering-cpi-plan, and the protocol cpi's handlers, kept until cpi-switch-over.",
   "type": "module",
   "main": "index.js",
   "scripts": {

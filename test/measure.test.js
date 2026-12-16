@@ -55,7 +55,6 @@ const RUNS = [
 ]
 
 const dirs = []
-hook('removed after', () => { for (const d of dirs) rmSync(d, { recursive: true, force: true }) })
 
 test('runs: a run its answered entry, its outcome and exit, its ms the run\'s own, there; task_step null kept', (t) => {
   const runs = runsOf(RUNS.map(checkEntry))
@@ -160,3 +159,5 @@ test('cpi/measure: not a layer, or an entry naming no line at or below the posit
   t.ok((await measure(standInExec(), { flags: { at: once } })).message.startsWith('Measured: 2 steps'), 'out of the list\'s order, placed: measured')
   await t.exception(measure(standInExec(), { flags: { at: join(dir, 'nowhere') } }), /neither a task's layer/)
 })
+
+hook('removed after', () => { for (const d of dirs) rmSync(d, { recursive: true, force: true }) })

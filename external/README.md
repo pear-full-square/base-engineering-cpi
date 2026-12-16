@@ -5,7 +5,9 @@ The module's actions, each a handler of the protocol `cpi`, run on a task's laye
 Each `fn(exec, form)`: the execution context first, then the form,
 `{ protocol, action, uri, args, flags }`. Each logs through `exec.log`
 and `exec.step` and answers in natural language, the outcome first; a
-failure thrown.
+failure thrown. Kept as they are until `cpi-switch-over`, CPI's scripts
+and pages running on them; `cpi-task`'s and `cpi-plan`'s handlers,
+their successors, in modules of their own.
 
 ## Links
 

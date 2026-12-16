@@ -2,6 +2,8 @@
 
 The tests of base-engineering-cpi, a section per file, each test by its name.
 
+The protocol `cpi`'s handlers and the shared reads on stand-in layers and a stand-in main; the scripts' library on fixtures: temporary checkouts, bare repositories in scratch folders their remotes, a stand-in CPI with organisations of its own and its `sources/` (`stand-in.js`); never CPI's own nor GitHub; what is left out and why, "Left out".
+
 ## `list.test.js`
 
 - route --evaluate: a failure's evaluation printed, to add directly after the failed line, its side; nothing written
@@ -63,6 +65,22 @@ The tests of base-engineering-cpi, a section per file, each test by its name.
 - close: the last task, wip/ its page alone; a line beneath a task refused
 - take, pull, close: a task's round trip, the backlog as it was but the lines taken
 
+## `backlog.test.js`
+
+- checkPages: valid pages, their lines, each with the labels it pulls in; the backlog's its top-level lines
+- checkPages: a label twice, across the two pages; a line pulling itself in; a pulled-in label missing; a clause not of the form: each said, by page and line, all at once
+- readPages: a checkout's two pages read through the validator; a page not there thrown
+- takenFrom, pulledFrom: taken's and pulled's, on pages validated
+- takenFrom, pulledFrom: the arguments' own checks kept: a label's form, where it is
+- takenFrom, pulledFrom: a line another backlog line pulls in refused, that line named; the pages left valid
+- added: the line at the backlog's top, or before a backlog line; into an empty backlog; again, nothing
+- added: refused: a label not of the form, a text not one line, its clause not of the form, pulling itself in, a label it pulls in not a backlog line, before not a backlog line
+
+## `orgs.test.js`
+
+- orgsWith: each role's organisations, in the list's order; readOrgs: the list as written
+- readOrgs: a list not there, not JSON, or not of the form refused, said
+
 ## `steps.test.js`
 
 - the list: its lines by label, numbered or not, each its position, the notes not the list's; the sign-off lines from their action
@@ -72,6 +90,8 @@ The tests of base-engineering-cpi, a section per file, each test by its name.
 - the walk: after a failure, or a halt, the next entry placed as any, the state the position's
 - the walk: each entry placed at the first line naming it from the position down; one naming no line at or below the position thrown
 - the walk: its limit, a line repeated directly below the position not reached, each entry naming it on the position
+- walkOver: an entry naming no line at or below the position kept, not thrown, the walk going on over it; an in-order log walk's
+- the entries read as written: parseEntries, readEntries, their shape not checked again; a line not JSON, or unended, thrown
 - the log's entries: each of the shape, its step a label with its pointer, a bad one refused
 - the evaluation: evaluate and its pointer, the failed line's label; the line it names the nearest above it with that label
 - the walk: a failure's evaluation, its done with its outcome; one without, or an outcome on another line, placed as any
@@ -84,3 +104,78 @@ The tests of base-engineering-cpi, a section per file, each test by its name.
 - the walk: a commit line's signedOff placed as written, not checked; closing says the walk's
 - closing: the commit line next, the lines it closes, the last one's ending entry and signedOff from the walk
 - the walk: the researcher's run places nothing, wherever it is
+
+## `cpi.test.js`
+
+- cpiOf: its checkout, from its root, a folder in it, a layer's worktree; a link resolved; no checkout thrown
+- originOf: its repository from its origin's URL, each form; none, or another ending, thrown
+- readJson, entriesOf: a JSON file; an organisation's manifest entries, none without one
+
+## `run.test.js`
+
+- read: 3 MiB read whole, byte for byte; run whole
+- read: env given; stderr piped, ignored, inherited; a failure returned
+- run: trimmed; a failure thrown, its command and stderr said; each folder removed
+- inLayer: a task layer's root passes; another branch, or no steps.md, thrown
+- commitFiles, pushTo: the files given alone committed, the message given, and pushed; unpushed none after
+- pushTo: a refused push stopped, said, nothing forced, nothing merged; pushAgain the push alone once it goes
+- commitLeft: the files given that differ from HEAD committed, the message given; none differing, null
+- commitAll: every change committed, new, changed and deleted files, the message given; what is ignored left out; nothing new, null
+
+## `modules.test.js`
+
+- differing, same: a copy the same; what is not the repository's left out; each difference told
+
+## `packages.test.js`
+
+- orgsOf: the folders holding packages; listOf, isActive
+- packagesHere, platformsOf, listedPackages
+
+## `workspace.test.js`
+
+- bases, setBase: none without the file; set, sorted, kept
+- isSetUp: a package of the task set up, its folder and its base, with or without its package.json; not one absent, without a base, a module or an additional repository
+- packages: the task's, the modules organisations' folder (orgs.json), the build, the tombstones, also left out
+- carried, additional: the working tree's and a commit's, one result
+
+## `info.test.js`
+
+- changesAgainst, codeAgainst: at its base none; info and code told, the working tree and a commit
+- codeOf: pages, a LICENSE and package.json's info keys info; the rest code
+- ownThirdParty, carriesCode: the list's GitHub entries; CPI by its origin, its list not read
+- additionalCode: CPI's and the own third-party ones' allowed, no base asked; no base thrown; the base the clone's
+- baseRepo: the clone in sources/code/, a missing commit fetched; CPI its own checkout; one not cloned thrown
+
+## `repos.test.js`
+
+- isLocal, root: CPI at <tree>/<its repository>; elsewhere not, root thrown
+- copyOf: synced with origin/main; local changes, another branch, commits not on GitHub thrown, nothing reset
+- pushCopy: the push; a refused push apart, merged and pushed again, never forced; resetCopy back
+- an empty repository: its copy an empty clone, the empty tree; a run that stops, the copy back; one ending, its commit kept
+
+## `signoff.test.js`
+
+- writeSignoff: a key written, the layout kept; null; no signoff or no key thrown
+- pushSignoff: a dry run committed, the copy back; pushed; again, nothing
+
+## `third-party.test.js`
+
+- thirdPartyList, githubOf
+- readList: the dependencies; a name twice, a spec of another form thrown, named
+- packedCopy: as npm packs it, then stripped
+- thirdParty: an empty list, the root's node_modules/ replaced whole, the stage removed
+
+## `prerelease.test.js`
+
+- builderOf: the modules organisation holding it in sources/code/; none thrown
+- workspaceRoot: no layer copy, node_modules a link; mod-x the package's copy, the builder the task's
+- workspaceRoot: the layer's copy of the own third-party repository placed packed
+- workspaceRoot: base-b, its own builder copy, mod-x the clone; tombstones
+- workspaceRoot: a module of another organisation, a list naming an entry twice, thrown
+- seedBuild: the packages' bundles, entries, addons, base-boot-boot added; one not released thrown
+- preRelease: the builder's line parsed, its output logged at debug; no line thrown, its output said
+
+## Left out
+
+- **GitHub**: `copyOf`'s clone of a copy not there (`https://github.com/<repo>`), `thirdParty`'s npm install and GitHub entries (npm's registry, GitHub's default branches): local's runs and the planning list's sources update.
+- **The builder's own build**: `preRelease`'s `package-test.js` a stand-in, the builder's assemble over the root its own tests'.
