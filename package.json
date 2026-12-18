@@ -1,16 +1,18 @@
 {
   "name": "base-engineering-cpi",
   "version": "0.1.0",
-  "description": "Module: CPI's shared code, imported by base-engineering-cpi-task and base-engineering-cpi-plan, and the protocol cpi's handlers, kept until cpi-switch-over.",
+  "description": "CPI's shared code, imported by name by the modules of cpi/task and cpi/plan.",
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "test": "brittle-bare test/*.test.js"
+    "test": "brittle-bare test/*/*.test.js"
   },
   "license": "MIT",
   "devDependencies": {
     "brittle": "latest"
   },
   "status": "active",
-  "pending": []
+  "pending": [
+    "Known issue: the step logic lib/steps.js implements is documented in CPI's docs/execution/, not in this module."
+  ]
 }
