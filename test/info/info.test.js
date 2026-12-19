@@ -7,14 +7,16 @@
 // both told, in the working tree and at a commit; the own third-party
 // repositories, the list's GitHub entries (an npm entry, an alias, a spec
 // with a commit none); CPI's (its origin's name) and theirs code allowed,
-// no base asked for; a repository with no base thrown; the base repository:
-// the clone in sources/code/, a commit missing fetched, CPI its own
+// no base asked for; the builder package's (base-package-builder in an
+// organisation of the packages) code allowed, any path of it; a
+// repository with no base thrown; the base repository: the clone in
+// sources/code/, a commit missing fetched, CPI its own
 // checkout, one not cloned thrown. Removed after.
 import test, { hook } from 'brittle'
 import process from 'bare-process'
 import { rmSync, symlinkSync } from 'bare-fs'
 import { join } from 'bare-path'
-import { codeOf, codeAgainst, changesAgainst, additionalCode, ownThirdParty, carriesCode, baseRepo, thirdPartyList } from '../../index.js'
+import { codeOf, codeAgainst, changesAgainst, additionalCode, ownThirdParty, carriesCode, codeAllowed, baseRepo, thirdPartyList } from '../../index.js'
 import { put, scratch, git, repository, cpiCheckout } from '../stand-in.js'
 
 const root = scratch('cpi-info-test-')
@@ -94,10 +96,17 @@ test('ownThirdParty, carriesCode: the list\'s GitHub entries; CPI by its origin,
   t.is(carriesCode(own, cpi), true, 'the list CPI\'s by default')
 })
 
-test('additionalCode: CPI\'s and the own third-party ones\' allowed, no base asked; no base thrown; the base the clone\'s', (t) => inLayer(() => {
+test('codeAllowed: the repository\'s code may change, or the builder package\'s, any path of it', (t) => {
+  t.alike(['test-org/cpi-z', own, 'pkg-org/base-package-builder', 'mod-org/base-package-builder', 'pkg-org/base-package-builder-z', repo].map(r => codeAllowed(r, 'index.js', cpi, list)), [true, true, true, false, false, false])
+  t.alike(['index.js', 'test/run.js', 'package.json'].map(p => codeAllowed('pkg-org/base-package-builder', p, cpi, list)), [true, true, true], 'any path of the builder package')
+})
+
+test('additionalCode: CPI\'s and the own third-party ones\' allowed, no base asked; the builder package\'s code allowed; no base thrown; the base the clone\'s', (t) => inLayer(() => {
   put(layer, 'workspace/also/test-org/cpi-z/scripts/x.js', '// code\n')
-  const bases = { [repo]: base }
-  t.alike(additionalCode(['test-org/cpi-z', 'tp-org/avsc-z', repo], bases, { repoOf: () => clone, cpi, list }), [{ repo, code: ['index.js', 'lib/more.js', 'package.json'] }], 'a repoOf given')
+  const builder = 'pkg-org/base-package-builder'
+  for (const [f, v] of Object.entries({ ...BASE, 'index.js': 'export default 2\n', 'test/run.js': '// run\n' })) put(layer, `workspace/also/${builder}/${f}`, v)
+  const bases = { [repo]: base, [builder]: base }
+  t.alike(additionalCode(['test-org/cpi-z', 'tp-org/avsc-z', builder, repo], bases, { repoOf: () => clone, cpi, list }), [{ repo, code: ['index.js', 'lib/more.js', 'package.json'] }], 'a repoOf given, the builder package\'s code allowed')
   t.alike(additionalCode([repo], bases, { cpi }), [{ repo, code: ['index.js', 'lib/more.js', 'package.json'] }], 'the base repository the clone in sources/code/, the list CPI\'s')
   t.exception(() => additionalCode(['pkg-org/base-docs-w'], bases, { repoOf: () => clone, cpi, list }), /pkg-org\/base-docs-w: no base in workspace\/bases\.json/, 'no base')
 }))
