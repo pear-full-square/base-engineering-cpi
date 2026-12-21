@@ -3,20 +3,22 @@
 // change) parsed; logs walked with it (the position and the next line at
 // several points), each entry naming its line by its label, a commit line
 // by its position; entries of the log's shape checked, the log appended to
-// only; the former format refused; the headline log's entries (with,
-// checkpoint, signedOff, the researcher) of the shape accepted, malformed
-// refused. The walk places, it does not judge: each entry at the first
+// only; the former format refused; the headline log's entries (with on any
+// entry, checkpoint, the researcher) of the shape accepted, malformed
+// refused, an old signedOff read and ignored, never appended. The walk
+// places, it does not judge, it refuses nothing: each entry at the first
 // line naming it from the position down, a repeated label below the
-// position; one naming no line there thrown, the one throw (walkOver, for
-// cpi/task, keeping it, going on over it); a checkpoint and the
-// researcher's run placing nothing. The entries read as written, unchecked
-// (parseEntries, readEntries, cpi/task's). A commit line closing each
-// line back to the commit line above; an evaluation the nearest line above
-// with its pointer's label.
+// position; one naming none there at the nearest line above, the position
+// kept; one naming no line with the step under way, nothing changed; a
+// checkpoint on its line, nothing changed; the researcher's run the one
+// entry not placed. The entries read as written, unchecked (parseEntries,
+// readEntries, cpi/task's). A commit line closing each line back to the
+// commit line above, never refused; an evaluation the nearest line above
+// with its pointer's label. The report: each case detected, a line each.
 import test from 'brittle'
 import { readFileSync, writeFileSync, rmSync } from 'bare-fs'
 import { join } from 'bare-path'
-import { parseList, parseLine, readList, checkEvent, STEP, readLog, append, walk, walkOver, parseEntries, readEntries, readLayerOver, parseLog, closing, closedBy, failedOf, named, signs, isCommit, isEvaluation, evaluationLine, EVENTS, ACTORS, OUTCOMES, CHECKPOINTS } from '../../index.js'
+import { parseList, parseLine, readList, checkEvent, STEP, readLog, append, walk, parseEntries, readEntries, readLayerOver, parseLog, closing, closedBy, failedOf, named, signs, isCommit, isEvaluation, evaluationLine, report, CASES, EVENTS, ACTORS, OUTCOMES, CHECKPOINTS } from '../../index.js'
 import { page, ev, point, scratch, commit, layer, TEMPLATE, COPY } from '../stand-in.js'
 
 const LINES = COPY
@@ -72,24 +74,24 @@ test('the walk: lines by their label, commit lines too', (t) => {
   walked(t, 'the log empty', log, list, null, 'open', { index: -1, open: false, failed: false, last: null })
   log.push(ev('done', 'open'), ev('done', 'plan'))
   walked(t, 'plan done', log, list, 'plan', 'commit@3')
-  log.push(point(false))
+  log.push(point())
   walked(t, 'plan\'s commit done', log, list, 'commit@3', 'plan-review')
   log.push(ev('done', 'plan-review'))
   walked(t, 'plan-review done, not yet signed off', log, list, 'plan-review', 'plan-review', { open: true })
-  log.push(ev('signed-off', 'plan-review', 'reviewer'), point(true), ev('done', 'setup'), ev('skipped', 'update', 'task-leader', 'N/A: no module moved on'), ev('done', 'baseline'))
+  log.push(ev('signed-off', 'plan-review', 'reviewer'), point(), ev('done', 'setup'), ev('skipped', 'update', 'task-leader', 'N/A: no module moved on'), ev('done', 'baseline'))
   walked(t, 'baseline done', log, list, 'baseline', 'module')
   log.push(ev('done', 'module', 'implementer'), ev('done', 'module', 'implementer', 'a review\'s points applied'))
   walked(t, 'module done again', log, list, 'module', 'module', { open: true })
   log.push(ev('signed-off', 'module', 'reviewer'))
   walked(t, 'module signed off', log, list, 'module', 'commit@10', { open: false })
-  log.push(point(true), ev('done', 'package', 'implementer'), ev('signed-off', 'package', 'reviewer'), point(true), ev('done', 'package-test'))
+  log.push(point(), ev('done', 'package', 'implementer'), ev('signed-off', 'package', 'reviewer'), point(), ev('done', 'package-test'))
   walked(t, 'package-test done', log, list, 'package-test', 'closing-review')
-  log.push(ev('signed-off', 'closing-review', 'reviewer'), point(true))
+  log.push(ev('signed-off', 'closing-review', 'reviewer'), point())
   const side = walked(t, 'closing-review\'s commit done', log, list, 'commit@15', 'push')
   t.alike([side.position.side, side.next.side], ['cloud', 'local'], 'the side change, the next line\'s side')
   log.push(ev('done', 'push'), ev('done', 'integrate'))
   walked(t, 'integrate done', log, list, 'integrate', 'release')
-  log.push(ev('done', 'release'), ev('done', 'ripple'), point(false), ev('done', 'digest', 'digester'), point(false))
+  log.push(ev('done', 'release'), ev('done', 'ripple'), point(), ev('done', 'digest', 'digester'), point())
   walked(t, 'the log\'s end, close never logged', log, list, 'commit@22', 'close')
 })
 
@@ -111,7 +113,7 @@ test('the walk: a failure\'s route, after its evaluation, walked as any other', 
   const reset = parseList(page(LINES.flatMap((l, k) => k === pos('closing-review') - 1 ? [l, evaluationOf('closing-review'), commit(), fix, LINES[pos('package-test') - 1], l] : [l])))
   const failing = [...head('closing-review'), ev('done', 'closing-review'), ev('failed', 'closing-review', 'task-leader', 'the closing review: a change in the package')]
   walked(t, 'closing-review done, failed', failing, reset, 'closing-review', 'evaluate closing-review', { open: false, failed: true })
-  failing.push(routed('evaluate closing-review', 'a plan reset'), point(false), ev('done', 'fix', 'implementer'), ev('signed-off', 'fix', 'reviewer'), ev('done', 'package-test'), ev('signed-off', 'closing-review', 'reviewer'))
+  failing.push(routed('evaluate closing-review', 'a plan reset'), point(), ev('done', 'fix', 'implementer'), ev('signed-off', 'fix', 'reviewer'), ev('done', 'package-test'), ev('signed-off', 'closing-review', 'reviewer'))
   walked(t, 'the reset walked', failing, reset, 'closing-review', 'commit@20', { open: false, failed: false, index: 18 })
 })
 
@@ -130,32 +132,60 @@ test('the walk: after a failure, or a halt, the next entry placed as any, the st
   const resumed = { ...ev('done', 'evaluate module', 'task-leader', 'resumed'), outcome: 'resume' }
   walked(t, 'halted, a new evaluation in, its label again: by its step alone, on the new one, the halted line ended', [...halted, resumed], lifted, 'evaluate module', 'package', { index: 3, halted: false })
   walked(t, 'then resumed', [...halted, resumed, ev('done', 'package', 'implementer')], lifted, 'package', 'package', { open: true, index: 4 })
-  t.exception(() => walk(halting, [...halted, resumed]), /names no line at or below the position, evaluate module/, 'halted, no new evaluation after it: the halted line not named again')
+  const still = walked(t, 'halted, no new evaluation after it: the halted line not named again, with the step under way, the halt kept', [...halted, resumed], halting, 'evaluate module', 'package', { halted: true, index: 2 })
+  t.alike(still.placed.at(-1), { index: 2, how: 'under way' }, 'on the halted line, nothing changed')
   walked(t, 'the last entry a checkpoint: the position\'s state still', [...halted, { ...ev('checkpoint', 'plan'), outcome: 'approved' }], halting, 'evaluate module', 'package', { halted: true })
 })
 
-test('the walk: each entry placed at the first line naming it from the position down; one naming no line at or below the position thrown', (t) => {
+test('the walk: each entry placed at the first line naming it from the position down; one naming none there at the nearest line above, the position kept', (t) => {
   const placed = (what, events, position, next, more, l = list) => walked(t, what, events, l, position, next, more)
-  const thrown = (events, part, l = list) => t.exception(() => walk(l, events), part, String(part))
   placed('plan-review after open, plan passed over', [ev('done', 'open'), ev('done', 'plan-review')], 'plan-review', 'plan-review', { open: true })
   placed('plan-review after plan, its commit line passed over', [ev('done', 'open'), ev('done', 'plan'), ev('done', 'plan-review')], 'plan-review', 'plan-review', { index: 3 })
   placed('a line not N/A skipped', [ev('skipped', 'open')], 'open', 'plan')
   placed('an item signed off before its done', [...head('module'), ev('signed-off', 'module', 'reviewer')], 'module', 'commit@10', { open: false })
   placed('a line not signed off, signed off', [ev('signed-off', 'open', 'reviewer')], 'open', 'plan')
-  placed('plan-review open, its commit line done', [ev('done', 'open'), ev('done', 'plan'), point(false), ev('done', 'plan-review'), ev('done', 'commit')], 'commit@5', 'setup', { open: false })
+  placed('plan-review open, its commit line done', [ev('done', 'open'), ev('done', 'plan'), point(), ev('done', 'plan-review'), ev('done', 'commit')], 'commit@5', 'setup', { open: false })
   placed('a commit line\'s entry at the first commit line from the position down', [ev('done', 'open'), ev('done', 'commit')], 'commit@3', 'plan-review')
   placed('close logged', [...upTo, ev('done', 'close')], 'close', null)
   // labels repeat: placed below the position, execution going only down
   const routed = parseList(page(LINES.flatMap(l => l.includes('] plan-review: ') ? [l, LINES[1], LINES[2], l] : [l])))
-  const five = [ev('done', 'open'), ev('done', 'plan'), point(false), ev('done', 'plan-review')]
+  const five = [ev('done', 'open'), ev('done', 'plan'), point(), ev('done', 'plan-review')]
   placed('plan-review done, its route added after it, plan again below it', [...five, ev('done', 'plan', 'task-leader', 'plan again')], 'plan', 'commit@6', { index: 4 }, routed)
-  placed('then plan-review again, below it, signed off on it', [...five, ev('done', 'plan'), point(false), ev('done', 'plan-review'), ev('signed-off', 'plan-review', 'reviewer')], 'plan-review', 'commit@8', { index: 6, open: false }, routed)
-  placed('plan-review\'s route walked through to its commit', [...five, ev('done', 'plan'), point(false), ev('done', 'plan-review'), ev('signed-off', 'plan-review', 'reviewer'), point(true)], 'commit@8', 'setup', { index: 7 }, routed)
+  placed('then plan-review again, below it, signed off on it', [...five, ev('done', 'plan'), point(), ev('done', 'plan-review'), ev('signed-off', 'plan-review', 'reviewer')], 'plan-review', 'commit@8', { index: 6, open: false }, routed)
+  placed('plan-review\'s route walked through to its commit', [...five, ev('done', 'plan'), point(), ev('done', 'plan-review'), ev('signed-off', 'plan-review', 'reviewer'), point()], 'commit@8', 'setup', { index: 7 }, routed)
   placed('module open, done again: on the position', [...head('module'), ev('done', 'module', 'implementer'), ev('done', 'module', 'implementer', 'a review\'s points applied')], 'module', 'module', { index: 8, open: true })
-  thrown([...five, ev('done', 'plan'), point(false), ev('done', 'plan')], /entry 7 \(done plan\): names no line at or below the position, commit; not placed/, routed)
-  thrown([...upTo, ev('done', 'close'), ev('done', 'commit')], /entry \d+ \(done commit\): names no line at or below the position, close/) // no commit line at or below the position
-  thrown(upTo, /entry \d+ \(done digest\): names no line at or below the position, commit/, list.slice(0, -3)) // past the list's end
-  thrown([ev('done', 'nowhere')], /names no line at or below the position, none yet/)
+  // none at or below the position: the nearest line above, the position
+  // kept, that line's ending the entry
+  const late = ev('done', 'plan', 'task-leader', 'plan again, late')
+  const w = placed('a late plan, its route\'s plan passed: the nearest plan above', [...five, ev('done', 'plan'), point(), late], 'commit@6', 'plan-review', { index: 5 }, routed)
+  t.alike([w.placed.at(-1), w.ended.get(4)], [{ index: 4, how: 'above' }, late], 'on the route\'s plan, its ending entry')
+  const resigned = ev('signed-off', 'plan-review', 'reviewer', 'signed off again, late')
+  const again = placed('a late re-sign-off: on the line above, the position kept', [...head('setup'), ev('done', 'setup'), resigned], 'setup', 'update', { open: false })
+  t.alike([again.placed.at(-1), again.ended.get(pos('plan-review') - 1)], [{ index: pos('plan-review') - 1, how: 'above' }, resigned])
+  const after = placed('a commit after close: the nearest commit line above', [...upTo, ev('done', 'close'), ev('done', 'commit')], 'close', null)
+  t.alike(after.placed.at(-1), { index: 21, how: 'above' })
+  t.alike(walk(list, [ev('done', 'open'), ev('done', 'plan'), ev('done', 'open', 'task-leader', 'open again')]).placed, [{ index: 0, how: 'down' }, { index: 1, how: 'down' }, { index: 0, how: 'above' }], 'placed, each entry\'s line and how')
+  const dir = layer(LINES, [...five, ev('done', 'plan'), point(), late])
+  const r = readLayerOver(dir)
+  t.alike([r.list.length, r.events.length, place(r.w.position), r.w.placed.at(-1)], [list.length, 7, 'commit@5', { index: 1, how: 'above' }], 'a layer read, walked, every entry placed')
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('the walk: an entry whose label is no line placed with the step under way, its state unchanged', (t) => {
+  const profile = { ...ev('signed-off', 'implementer', 'task-leader', 'the profile set off with the collaborator'), with: 'collaborator' }
+  const pr = [...head('module'), ev('done', 'module', 'implementer')]
+  const open = walked(t, 'a profile\'s sign-off, module open: on module, still open', [...pr, profile], list, 'module', 'module', { open: true, index: 8, underway: list[8] })
+  t.alike(open.placed.at(-1), { index: 8, how: 'under way' })
+  const ended = walked(t, 'baseline done: the step under way the next, module, its state none', [...head('module'), profile], list, 'baseline', 'module', { underway: list[8] })
+  t.alike([ended.placed.at(-1), ended.ended.has(8)], [{ index: 8, how: 'under way' }, false], 'on the next line, nothing ended there')
+  const failed = [ev('done', 'open'), ev('failed', 'plan', 'task-leader', 'the plan')]
+  walked(t, 'a failure the position\'s, no evaluation after it: the failed line under way', [...failed, ev('done', 'nowhere')], list, 'plan', 'commit@3', { failed: true, underway: list[1] })
+  const evaluated = parseList(page(LINES.flatMap(l => l.includes('] plan: ') ? [l, evaluationLine(list[1])] : [l])))
+  walked(t, 'its evaluation added: under way', [...failed, ev('done', 'nowhere')], evaluated, 'plan', 'evaluate plan', { failed: true, underway: evaluated[2] })
+  walked(t, 'the list\'s end: the last line under way', [...upTo, ev('done', 'close'), ev('done', 'nowhere')], list, 'close', null, { underway: list.at(-1) })
+  const none = walked(t, 'nothing placed yet: no step under way, not placed', [ev('done', 'nowhere')], list, null, 'open', { index: -1, underway: null })
+  t.alike(none.placed, [null])
+  t.alike(walk(list, []).underway, null, 'the log empty: none')
 })
 
 test('the walk: its limit, a line repeated directly below the position not reached, each entry naming it on the position', (t) => {
@@ -163,29 +193,7 @@ test('the walk: its limit, a line repeated directly below the position not reach
   const open = [...head('module'), ev('done', 'module', 'implementer'), ev('done', 'module', 'implementer', 'its copy meant')]
   walked(t, 'module open, done again: on the position, the copy not reached', open, copied, 'module', 'module', { index: 8, open: true })
   walked(t, 'signed off: on the position, the copy next', [...open, ev('signed-off', 'module', 'reviewer')], copied, 'module', 'module', { index: 8, open: false })
-  walked(t, 'the copy\'s done: on the position again', [...open, ev('signed-off', 'module', 'reviewer'), ev('done', 'module', 'implementer')], copied, 'module', 'module', { index: 8, open: true })
-})
-
-test('walkOver: an entry naming no line at or below the position kept, not thrown, the walk going on over it; an in-order log walk\'s', (t) => {
-  const inOrder = [ev('done', 'open'), ev('done', 'plan'), point(false), ev('done', 'plan-review')]
-  const { unplaced, ...over } = walkOver(list, inOrder)
-  t.alike(unplaced, [], 'in order, none kept')
-  t.alike(over, walk(list, inOrder), 'in order, walk\'s own')
-  const late = ev('done', 'open', 'task-leader', 'open again, out of order')
-  const out = [ev('done', 'open'), ev('done', 'plan'), late, point(false)]
-  const w = walkOver(list, out)
-  t.alike(w.unplaced, [{ n: 3, entry: late }], 'the entry not placed, by its line in the log')
-  t.alike([place(w.position), place(w.next), w.index], ['commit@3', 'plan-review', 2], 'the walk gone on over it, the entries after it placed')
-  t.alike(w.last, out.at(-1), 'the last entry the log\'s, placed')
-  t.alike(walkOver(list, [...out, late]).last, out.at(-1), 'an unplaced entry last: last the last placed')
-  t.alike(walk(list, out.slice(0, 2)).last, out[1], 'walk\'s last as it was')
-  t.exception(() => walk(list, out), /entry 3 \(done open\): names no line at or below the position, plan; not placed/, 'walk\'s throw as it was')
-  const none = walkOver(list, [ev('done', 'nowhere')])
-  t.alike([none.position, none.index, place(none.next), none.unplaced.map(u => u.n)], [null, -1, 'open', [1]], 'none placed: no position')
-  const dir = layer(LINES, out)
-  const r = readLayerOver(dir)
-  t.alike([r.list.length, r.events.length, r.w.unplaced.map(u => u.n), place(r.w.position)], [list.length, 4, [3], 'commit@3'], 'a layer read, walked over')
-  rmSync(dir, { recursive: true, force: true })
+  walked(t, 'the copy\'s done: on the position again, signed off, never reopened', [...open, ev('signed-off', 'module', 'reviewer'), ev('done', 'module', 'implementer')], copied, 'module', 'module', { index: 8, open: false })
 })
 
 test('the entries read as written: parseEntries, readEntries, their shape not checked again; a line not JSON, or unended, thrown', (t) => {
@@ -247,7 +255,8 @@ test('the walk: a failure\'s evaluation, its done with its outcome; one without,
   walked(t, 'its evaluation in', failed, evaluated, 'integrate', 'evaluate integrate', { failed: true })
   for (const o of OUTCOMES) walked(t, `its outcome ${o}`, [...failed, { ...ev('done', 'evaluate integrate'), outcome: o }], evaluated, 'evaluate integrate', 'release', { failed: false, halted: o === 'halt' })
   walked(t, 'its done without an outcome', [...failed, ev('done', 'evaluate integrate')], evaluated, 'evaluate integrate', 'release', { failed: false, halted: false })
-  t.exception(() => walk(evaluated, [...failed, ev('done', 'evaluate')]), /names no line/, 'its label without its pointer: not its line')
+  const bare = walked(t, 'its label without its pointer: not its line, with the step under way, its evaluation', [...failed, ev('done', 'evaluate')], evaluated, 'integrate', 'evaluate integrate', { failed: true })
+  t.alike(bare.placed.at(-1), { index: pos('integrate'), how: 'under way' })
   walked(t, 'an outcome on another line', [ev('done', 'open'), { ...ev('done', 'plan'), outcome: 'resume' }], list, 'plan', 'commit@3')
 })
 
@@ -262,12 +271,12 @@ test('the log: appended to only, an existing line never rewritten', (t) => {
   t.is(before, first + '\n', 'the first line')
   t.ok(JSON.parse(first).time, 'its time set')
   const second = append(file, ev('done', 'plan'))
-  const third = append(file, { event: 'done', step: 'commit', by: 'task-leader', note: 'the plan committed', signedOff: false })
+  const third = append(file, { event: 'done', step: 'commit', by: 'task-leader', note: 'the plan committed' })
   const after = readFileSync(file, 'utf8')
   t.ok(after.startsWith(before), 'nothing rewritten')
   t.is(after.slice(before.length), second + '\n' + third + '\n', 'the lines after it')
   t.alike(Object.keys(JSON.parse(second)), ['time', 'event', 'step', 'by', 'note'], 'the fields in order')
-  t.alike(Object.keys(JSON.parse(third)), ['time', 'event', 'step', 'by', 'signedOff', 'note'], 'a commit line\'s, its step commit, signedOff before its note')
+  t.alike(Object.keys(JSON.parse(third)), ['time', 'event', 'step', 'by', 'note'], 'a commit line\'s, its step commit, no signedOff')
   const sc = join(dir, 'outcome.jsonl')
   t.alike(Object.keys(JSON.parse(append(sc, { event: 'done', step: 'evaluate push', by: 'task-leader', note: 'resumed', outcome: 'resume' }))), ['time', 'event', 'step', 'by', 'outcome', 'note'], 'an evaluation\'s, its outcome before its note')
   t.exception(() => append(file, { event: 'done', step: '9.2', by: 'task-leader', note: '' }), /step not a label/)
@@ -287,34 +296,50 @@ test('forward only: the former format refused, its titles not labels, its number
   t.exception(() => parseList(page(['- 4. [C cloud] Plan: the plan (the task leader with the collaborator)'])), /line 1: not a step line/, 'a title')
   t.exception(() => parseList(page(['- [A cloud] Commit: 4\'s point, the layer committed and pushed (`commit.js`)'])), /not a step line/, 'its commit line')
   t.exception(() => checkEvent(ev('done', '9.2')), /step not a label/, 'a 9.<n> step')
-  t.exception(() => walk(list, [ev('done', '4')]), /names no line/, 'a number, a label no line has: not placed')
+  t.alike(walk(list, [ev('done', '4')]).placed, [null], 'a number, a label no line has, nothing under way: not placed')
 })
 
-test('the headline log\'s entries: with, checkpoint, signedOff, researcher of the shape accepted, malformed refused; who signs off, who checkpoints and the researcher\'s step not judged', (t) => {
+test('the headline log\'s entries: with on any entry, checkpoint, researcher of the shape accepted, a malformed one refused; an old entry\'s signedOff accepted and ignored on read, one appended with it refused; who signs off, who checkpoints and the researcher\'s step not judged', (t) => {
   const good = ev('done', 'plan')
   const ok = (e, what) => t.alike(checkEvent(e), e, what)
   const bad = (e, part) => t.exception(() => checkEvent(e), part, String(part))
   ok({ ...ev('signed-off', 'package', 'task-leader'), with: 'collaborator' }, 'signed off with the collaborator, by the task leader')
   for (const o of CHECKPOINTS) ok({ ...ev('checkpoint', 'plan'), outcome: o }, `a checkpoint, outcome ${o}`)
-  ok({ ...ev('done', 'commit'), signedOff: true }, 'a done, signedOff true')
-  ok({ ...ev('done', 'commit'), signedOff: false }, 'a done, signedOff false')
   ok(ev('done', 'plan', 'researcher'), 'the researcher\'s run at plan')
   ok({ ...ev('signed-off', 'package', 'reviewer'), with: 'collaborator' }, 'with the collaborator by the reviewer: who signs off not judged')
   ok({ ...ev('signed-off', 'package', 'task-leader') }, 'by the task leader, no with: not judged')
   bad({ ...ev('signed-off', 'package', 'task-leader'), with: 'human' }, /with not collaborator/)
-  bad({ ...good, with: 'collaborator' }, /with on a signed-off only/)
+  ok({ ...good, with: 'collaborator' }, 'with on a done')
+  ok({ ...ev('checkpoint', 'plan'), outcome: 'approved', with: 'collaborator' }, 'with on a checkpoint')
+  ok({ ...ev('failed', 'plan', 'task-leader', 'the plan'), with: 'collaborator' }, 'with on a failed')
+  bad({ ...good, with: 'human' }, /with not collaborator/)
   bad({ ...ev('checkpoint', 'plan') }, /a checkpoint without its outcome \(approved, decided\)/)
   bad({ ...ev('checkpoint', 'plan'), outcome: 'resume' }, /a checkpoint's outcome not approved, decided/)
   ok({ ...ev('checkpoint', 'plan', 'reviewer'), outcome: 'approved' }, 'a checkpoint by another actor: who wrote it not judged')
   bad({ ...good, outcome: 'approved' }, /a done's outcome not resume, route, halt/)
   bad({ ...ev('failed', 'plan'), outcome: 'decided' }, /an outcome on a done, an evaluation's, or a checkpoint only/)
-  bad({ ...ev('done', 'commit'), signedOff: 'yes' }, /signedOff not true or false/)
-  bad({ ...ev('signed-off', 'package', 'reviewer'), signedOff: true }, /signedOff on a done only/)
   ok(ev('done', 'plan-review', 'researcher'), 'the researcher\'s entry on another line: not judged')
   ok(ev('failed', 'plan', 'researcher'), 'the researcher\'s failed: not judged')
+  // an old entry's signedOff: accepted on read, read by nothing, never
+  // appended
+  const old = [ev('done', 'open'), ev('done', 'plan'), { ...point(), signedOff: true }]
+  ok(old[2], 'an old commit line\'s done, signedOff true')
+  ok({ ...point(), signedOff: false }, 'signedOff false')
+  bad({ ...point(), signedOff: 'yes' }, /signedOff not true or false/)
+  bad({ ...ev('signed-off', 'package', 'reviewer'), signedOff: true }, /signedOff on a done only/)
+  const text = old.map(e => JSON.stringify(e) + '\n').join('')
+  t.alike(parseLog(text), old, 'read as written')
+  const ignored = ['position', 'index', 'open', 'next', 'underway'].map(k => walk(list, old.map(({ signedOff, ...e }) => e))[k])
+  t.alike(['position', 'index', 'open', 'next', 'underway'].map(k => walk(list, parseLog(text))[k]), ignored, 'walked as without it')
+  t.alike(closing(list, walk(list, parseLog(text).slice(0, 2))), closing(list, walk(list, old.slice(0, 2))), 'closing as without it')
   const dir = scratch('cpi-log-')
   try {
-    t.alike(Object.keys(JSON.parse(append(join(dir, 'steps.jsonl'), { event: 'signed-off', step: 'module', by: 'task-leader', note: 'settled', with: 'collaborator' }))), ['time', 'event', 'step', 'by', 'with', 'note'], 'with after by')
+    const file = join(dir, 'steps.jsonl')
+    t.alike(Object.keys(JSON.parse(append(file, { event: 'signed-off', step: 'module', by: 'task-leader', note: 'settled', with: 'collaborator' }))), ['time', 'event', 'step', 'by', 'with', 'note'], 'with after by')
+    t.alike(Object.keys(JSON.parse(append(file, { event: 'checkpoint', step: 'module', by: 'task-leader', note: 'approved', outcome: 'approved', with: 'collaborator' }))), ['time', 'event', 'step', 'by', 'with', 'outcome', 'note'], 'with on a checkpoint, before its outcome')
+    const before = readFileSync(file, 'utf8')
+    t.exception(() => append(file, { event: 'done', step: 'commit', by: 'task-leader', note: 'committed', signedOff: true }), /signedOff no longer written/, 'appended with signedOff: refused')
+    t.is(readFileSync(file, 'utf8'), before, 'nothing written')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
@@ -327,31 +352,34 @@ test('the walk: a signed-off with the collaborator placed as any, on any line', 
   walked(t, 'package by the reviewer', [...toPackage, ev('signed-off', 'package', 'reviewer')], list, 'package', 'commit@12')
 })
 
-test('the walk: a checkpoint places nothing, wherever it is', (t) => {
+test('the walk: a checkpoint placed by its label on its line, its state unchanged', (t) => {
   const cp = (step, outcome = 'approved') => ({ ...ev('checkpoint', step), outcome })
   const four = [ev('done', 'open'), ev('done', 'plan')]
   walked(t, 'plan done, its checkpoint', [...four, cp('plan')], list, 'plan', 'commit@3', { index: 1 })
-  walked(t, 'then its commit', [...four, cp('plan', 'decided'), point(false)], list, 'commit@3', 'plan-review')
+  walked(t, 'then its commit', [...four, cp('plan', 'decided'), point()], list, 'commit@3', 'plan-review')
   const nine = [...head('module'), ev('done', 'module', 'implementer'), ev('signed-off', 'module', 'reviewer')]
   walked(t, 'module signed off, its checkpoint', [...nine, cp('module')], list, 'module', 'commit@10', { open: false })
-  walked(t, 'the commit still saying the sign-off', [...nine, cp('module'), point(true)], list, 'commit@10', 'package')
-  // each where the walk once refused it: the walk as without it
+  walked(t, 'the commit, then its checkpoint, on module above', [...nine, point(), cp('module')], list, 'commit@10', 'package')
+  // each where it falls: on its line, the walk's state as without it
   const integrate = list.find(l => l.label === 'integrate')
   const evaluated = parseList(page(LINES.flatMap(l => l.includes('] integrate: ') ? [l, evaluationLine(integrate)] : [l])))
   const failed = [...head('integrate'), ev('failed', 'integrate', 'task-leader', 'integration failed'), { ...ev('done', 'evaluate integrate'), outcome: 'resume' }]
-  const nothing = (what, events, c, l = list) => {
+  const keys = ['position', 'index', 'open', 'failed', 'halted', 'next', 'underway', 'ended']
+  const on = (what, events, c, where, l = list) => {
     const [a, b] = [walk(l, events), walk(l, [...events, c])]
-    t.alike(['position', 'index', 'open', 'failed', 'halted', 'next'].map(k => b[k]), ['position', 'index', 'open', 'failed', 'halted', 'next'].map(k => a[k]), `${what}: nothing placed`)
+    t.alike(keys.map(k => b[k]), keys.map(k => a[k]), `${what}: the state unchanged`)
+    t.alike(b.placed.at(-1), where, `${what}: on its line`)
     t.is(b.last, c, `${what}: the last entry`)
   }
-  nothing('before any line', [], cp('open'))
-  nothing('on a line below the position', four, cp('plan-review'))
-  nothing('twice', [...four, cp('plan')], cp('plan'))
-  nothing('on a line above the position', [...four, point(false)], cp('plan'))
-  nothing('a sign-off awaited', [...head('module'), ev('done', 'module', 'implementer')], cp('module'))
-  nothing('on a skipped line', head('baseline'), cp('update'))
-  nothing('after a failure', [...four, point(false), ev('done', 'plan-review'), ev('failed', 'plan-review', 'task-leader', 'back to plan')], cp('plan-review'))
-  nothing('on a failure\'s evaluation', failed, cp('evaluate integrate'), evaluated)
+  on('before any line', [], cp('open'), { index: 0, how: 'down' })
+  on('on a line below the position', four, cp('plan-review'), { index: 3, how: 'down' })
+  on('twice', [...four, cp('plan')], cp('plan'), { index: 1, how: 'down' })
+  on('on a line above the position, after its commit', [...four, point()], cp('plan'), { index: 1, how: 'above' })
+  on('a sign-off awaited', [...head('module'), ev('done', 'module', 'implementer')], cp('module'), { index: 8, how: 'down' })
+  on('on a skipped line, the position', head('baseline'), cp('update'), { index: 6, how: 'down' })
+  on('after a failure', [...four, point(), ev('done', 'plan-review'), ev('failed', 'plan-review', 'task-leader', 'back to plan')], cp('plan-review'), { index: 3, how: 'down' })
+  on('on a failure\'s evaluation', failed, cp('evaluate integrate'), { index: pos('integrate'), how: 'down' }, evaluated)
+  on('a label that is no line: with the step under way', four, cp('implementer', 'decided'), { index: 2, how: 'under way' })
 })
 
 test('closedBy: a commit line closes each line before it, back to the commit line above, or the list\'s start', (t) => {
@@ -363,49 +391,114 @@ test('closedBy: a commit line closes each line before it, back to the commit lin
   t.alike(closedBy(together, 2), [], 'directly after a commit line: none')
 })
 
-test('the walk: a commit line\'s signedOff placed as written, not checked; closing says the walk\'s', (t) => {
-  const four = [ev('done', 'open'), ev('done', 'plan')]
-  t.is(closing(list, walk(list, four)).signedOff, false, 'the walk\'s: no line closed signs off')
-  walked(t, 'its done without signedOff', [...four, ev('done', 'commit')], list, 'commit@3', 'plan-review')
-  walked(t, 'signedOff true, plan not signed off', [...four, point(true)], list, 'commit@3', 'plan-review')
-  const five = [...four, point(false), ev('done', 'plan-review'), ev('signed-off', 'plan-review', 'reviewer')]
-  t.is(closing(list, walk(list, five)).signedOff, true, 'the walk\'s, plan-review signed off')
-  walked(t, 'signedOff false, plan-review signed off', [...five, point(false)], list, 'commit@5', 'setup')
-  walked(t, 'signedOff on a labelled line', [ev('done', 'open'), { ...ev('done', 'plan'), signedOff: false }], list, 'plan', 'commit@3')
+test('closing: the commit line next, the lines it closes and the last one\'s ending entry from the walk, never refused', (t) => {
+  const four = [ev('done', 'open'), ev('done', 'plan', 'task-leader', 'the plan made')]
+  const c = closing(list, walk(list, four))
+  t.alike([c.line.position, c.closed.map(named), c.ending.note], [commitAfter('plan'), ['open', 'plan'], 'the plan made'], 'plan done: its commit line next')
+  t.alike(Object.keys(c), ['line', 'closed', 'ending'], 'no signedOff')
+  const five = [...four, point(), ev('done', 'plan-review'), ev('signed-off', 'plan-review', 'reviewer', 'the plan signed off')]
+  const s = closing(list, walk(list, five))
+  t.alike([s.closed.map(named), s.ending.note], [['plan-review'], 'the plan signed off'], 'plan-review signed off: its commit line next')
+  t.is(closing(list, walk(list, [ev('done', 'open')])), null, 'a line not a commit line next: none')
+  const awaited = closing(list, walk(list, five.slice(0, -1)))
+  t.alike([awaited.line.position, awaited.closed.map(named), awaited.ending.event], [commitAfter('plan-review'), ['plan-review'], 'done'], 'plan-review done, its sign-off awaited: closed as it is, never refused')
+  t.is(closing(list, walk(list, [...four, point(), ev('done', 'plan-review'), ev('failed', 'plan-review', 'task-leader', 'the plan review failed')])), null, 'plan-review failed, its commit line after it: none, its evaluation next')
+  t.alike(walk(list, five).ended.get(pos('plan-review') - 1).event, 'signed-off', 'ended: each line\'s ending entry by its index')
+  // two lines signing off between two commit lines, one not signed off:
+  // closed as they are
+  const both = parseList(page([LINES[1], commit(), LINES[8], LINES[10], commit()]))
+  const done = [ev('done', 'plan'), point(), ev('done', 'module', 'implementer'), ev('done', 'package', 'implementer'), ev('signed-off', 'package', 'reviewer')]
+  const d = closing(both, walk(both, done))
+  t.alike([d.closed.map(named), d.ending.event], [['module', 'package'], 'signed-off'], 'module ended on its done: closed as it is')
+  const none = parseList(page([LINES[1], commit(), commit()]))
+  const e = closing(none, walk(none, [ev('done', 'plan'), point()]))
+  t.alike([e.closed, e.ending], [[], null], 'a commit line closing none: no ending')
   // after a failure's evaluation, the commit closes the line failed and its
   // evaluation
   const k = pos('closing-review') - 1
   const routed = parseList(page(LINES.flatMap((l, j) => j === k ? [l, evaluationLine(list[k]), commit()] : [l])))
   const eleven = [...head('closing-review'), ev('done', 'closing-review'), ev('failed', 'closing-review', 'task-leader', 'the closing review: a change'), { ...ev('done', 'evaluate closing-review', 'task-leader', 'a plan reset'), outcome: 'route' }]
-  const c = closing(routed, walk(routed, eleven))
-  t.alike([c.closed.map(named), c.signedOff], [['package-test', 'closing-review', 'evaluate closing-review'], false], 'the commit after closing-review\'s evaluation closes it, failed: false')
-  walked(t, 'the commit after closing-review\'s evaluation', [...eleven, point(false)], routed, `commit@${k + 3}`, `commit@${k + 4}`)
+  const r = closing(routed, walk(routed, eleven))
+  t.alike([r.closed.map(named), r.ending.note], [['package-test', 'closing-review', 'evaluate closing-review'], 'a plan reset'], 'the commit after closing-review\'s evaluation closes it')
+  walked(t, 'the commit after closing-review\'s evaluation', [...eleven, point()], routed, `commit@${k + 3}`, `commit@${k + 4}`)
 })
 
-test('closing: the commit line next, the lines it closes, the last one\'s ending entry and signedOff from the walk', (t) => {
-  const four = [ev('done', 'open'), ev('done', 'plan', 'task-leader', 'the plan made')]
-  const c = closing(list, walk(list, four))
-  t.alike([c.line.position, c.closed.map(named), c.ending.note, c.signedOff], [commitAfter('plan'), ['open', 'plan'], 'the plan made', false], 'plan done: its commit line next, not signed off')
-  const five = [...four, point(false), ev('done', 'plan-review'), ev('signed-off', 'plan-review', 'reviewer', 'the plan signed off')]
-  const s = closing(list, walk(list, five))
-  t.alike([s.closed.map(named), s.ending.note, s.signedOff], [['plan-review'], 'the plan signed off', true], 'plan-review signed off: its commit line next, signed off')
-  t.is(closing(list, walk(list, [ev('done', 'open')])), null, 'a line not a commit line next: none')
-  t.is(closing(list, walk(list, five.slice(0, -1))), null, 'plan-review done, its sign-off awaited: none')
-  t.is(closing(list, walk(list, [...four, point(false), ev('done', 'plan-review'), ev('failed', 'plan-review', 'task-leader', 'the plan review failed')])), null, 'plan-review failed, its commit line after it: none, its evaluation next')
-  t.alike(walk(list, five).ended.get(pos('plan-review') - 1).event, 'signed-off', 'ended: each line\'s ending entry by its index')
-  // two lines signing off between two commit lines: each must end signed off
-  const both = parseList(page([LINES[1], commit(), LINES[8], LINES[10], commit()]))
-  const done = [ev('done', 'plan'), point(false), ev('done', 'module', 'implementer'), ev('done', 'package', 'implementer'), ev('signed-off', 'package', 'reviewer')]
-  const d = closing(both, walk(both, done))
-  t.alike([d.closed.map(named), d.signedOff], [['module', 'package'], false], 'module ended on its done: not signed off')
-  const signed = [ev('done', 'plan'), point(false), ev('done', 'module', 'implementer'), ev('signed-off', 'module', 'reviewer'), ev('done', 'package', 'implementer'), ev('signed-off', 'package', 'reviewer')]
-  t.is(closing(both, walk(both, signed)).signedOff, true, 'each ended on its signed-off: signed off')
-  const none = parseList(page([LINES[1], commit(), commit()]))
-  const e = closing(none, walk(none, [ev('done', 'plan'), point(false)]))
-  t.alike([e.closed, e.ending, e.signedOff], [[], null, false], 'a commit line closing none: not signed off, no ending')
+test('the walk: a sign-off line with a done before or after its signed-off never reopened; one with no signed-off its sign-off awaited', (t) => {
+  const pr = [...head('module'), ev('done', 'module', 'implementer')]
+  walked(t, 'done, no signed-off: awaited', pr, list, 'module', 'module', { open: true })
+  walked(t, 'a fix\'s done between rounds: awaited still', [...pr, ev('done', 'module', 'task-leader', 'round 1\'s points fixed')], list, 'module', 'module', { open: true })
+  const signed = [...pr, ev('done', 'module', 'task-leader', 'a fix'), ev('signed-off', 'module', 'reviewer')]
+  walked(t, 'signed off after the fixes', signed, list, 'module', 'commit@10', { open: false })
+  const after = walked(t, 'a done after its signed-off: never reopened', [...signed, ev('done', 'module', 'task-leader', 'a fix after the sign-off')], list, 'module', 'commit@10', { open: false })
+  t.is(after.ended.get(8).note, 'a fix after the sign-off', 'its ending the done')
+  const c = closing(list, after)
+  t.alike([c.line.position, c.ending.note], [commitAfter('module'), 'a fix after the sign-off'], 'its commit next, its note the done\'s')
+  walked(t, 'signed off before its done', [...head('module'), ev('signed-off', 'module', 'reviewer'), ev('done', 'module', 'implementer')], list, 'module', 'commit@10', { open: false })
+  walked(t, 'a sign-off line failed after its done: failed, not open', [...pr, ev('failed', 'module', 'task-leader', 'its review failed')], list, 'module', 'commit@10', { open: false, failed: true })
 })
 
-test('the walk: the researcher\'s run places nothing, wherever it is', (t) => {
+test('the report: each case of the list and the log detected, a line each; none where there is none', (t) => {
+  const kinds = r => r.map(c => `${c.case} ${c.step}`)
+  const cp = step => ({ ...ev('checkpoint', step), outcome: 'approved' })
+  t.alike(CASES, ['unsigned', 'unchecked', 'unevaluated', 'late', 'unrouted', 'handover'])
+  t.alike(report(list, []), [], 'nothing placed: none')
+  // the whole list logged, every review signed off, every C line its
+  // checkpoint: none
+  const clean = upTo.flatMap(e => e.event === 'signed-off' || (e.event === 'done' && ['plan', 'module', 'package', 'digest'].includes(e.step)) ? [e, cp(e.step)] : [e])
+  t.alike(report(list, clean), [], 'every case cleared: none')
+  const r = report(list, upTo)
+  t.alike(kinds(r), ['unchecked plan', 'unchecked plan-review', 'unchecked module', 'unchecked package', 'unchecked closing-review', 'unchecked digest'], 'each C line with no checkpoint, a line each')
+  t.alike(r[0], { case: 'unchecked', step: 'plan', position: 2, said: 'plan: a C line, no checkpoint with the collaborator' })
+  // a review with no signed-off, closed by its commit
+  const unsigned = [...head('module'), ev('done', 'module', 'implementer'), cp('module'), point()]
+  t.alike(kinds(report(list, unsigned)).filter(k => k.startsWith('unsigned')), ['unsigned module'], 'module closed with its review, no signed-off')
+  t.alike(kinds(report(list, unsigned, { lines: closedBy(list, commitAfter('module') - 1) })), ['unsigned module'], 'the lines a commit closes alone')
+  t.alike(kinds(report(list, [...head('module'), ev('signed-off', 'implementer', 'task-leader'), cp('implementer')], { lines: [list[8]] })), ['unsigned module', 'unchecked module'], 'a profile\'s sign-off under way: neither the line\'s sign-off nor its checkpoint')
+  // a failure with no evaluation after it
+  const failing = [ev('done', 'open'), ev('failed', 'plan', 'task-leader', 'the plan'), cp('plan')]
+  t.alike(kinds(report(list, failing)), ['unevaluated plan'], 'plan failed, no evaluation after it')
+  const evaluated = parseList(page(LINES.flatMap(l => l.includes('] plan: ') ? [l, evaluationLine(list[1])] : [l])))
+  t.alike(kinds(report(evaluated, failing)), [], 'its evaluation added: none')
+  // an evaluation logged after its route's lines; a route not in the list
+  const k = pos('closing-review') - 1
+  const reset = (route) => parseList(page(LINES.flatMap((l, j) => j === k ? [l, evaluationLine(list[k]), ...route] : [l])))
+  const fix = '- 9.3. [C cloud] fix: plan.md\'s item 3; route: fix (the implementer, then the reviewer)'
+  const whole = reset([commit(), fix, LINES[pos('package-test') - 1], LINES[k]])
+  const failed = [...clean.slice(0, clean.findIndex(e => e.step === 'closing-review')), ev('done', 'closing-review'), ev('failed', 'closing-review', 'task-leader', 'a change found'), cp('closing-review')]
+  const routed = { ...ev('done', 'evaluate closing-review', 'task-leader', 'a plan reset'), outcome: 'route' }
+  // closing-review failed, never signed off: that case beside
+  t.alike(kinds(report(whole, [...failed, routed, point()])), ['unsigned closing-review'], 'the route in the list, its evaluation before its lines: none of the route\'s')
+  t.alike(kinds(report(whole, [...failed, point(), ev('done', 'fix', 'implementer'), routed])), ['unsigned closing-review', 'late evaluate closing-review', 'unsigned fix', 'unchecked fix'], 'its evaluation logged after an entry on its route\'s lines, fix done there')
+  const short = report(reset([commit(), fix, LINES[k]]), [...failed, routed, point()])
+  t.alike(kinds(short), ['unsigned closing-review', 'unrouted evaluate closing-review'], 'closing-review routed back without package-test')
+  t.is(short[1].said, 'evaluate closing-review: its route\'s package-test not in the list after it')
+  t.alike(kinds(report(reset([fix, LINES[k]]), [...failed, routed])).at(-1), 'unrouted evaluate closing-review', 'without its commit')
+  const resumed = { ...ev('done', 'evaluate closing-review', 'task-leader', 'resumed'), outcome: 'resume' }
+  t.alike(kinds(report(whole, [...failed, point(), ev('done', 'fix', 'implementer'), resumed])).filter(c => c.startsWith('late')), [], 'a resume placed above: not late, no route')
+  // a route clause the report cannot read: not read, never thrown
+  const odd = parseList(page(LINES.map((l, j) => j === k ? l.replace('; route: commit, item n, package-test, closing-review', '; route: Not A Route') : l).flatMap((l, j) => j === k ? [l, evaluationLine(list[k]), commit()] : [l])))
+  t.alike(kinds(report(odd, [...failed, routed, point()])), ['unsigned closing-review'], 'closing-review\'s route clause unread: no unrouted, nothing thrown')
+  t.alike(kinds(report(odd, [...failed, routed, point()], { lines: closedBy(odd, k + 2) })), ['unsigned closing-review'], 'a commit\'s report over it, nothing thrown')
+  const pushed = [...clean.slice(0, clean.findIndex(e => e.step === 'push')), ev('failed', 'push', 'task-leader', 'refused')]
+  const pushList = parseList(page(LINES.flatMap(l => l.includes('] push: ') ? [l, evaluationLine(list[pos('push') - 1])] : [l])))
+  t.alike(kinds(report(pushList, [...pushed, { ...ev('done', 'evaluate push', 'task-leader', 'a rerun'), outcome: 'route' }])), ['unrouted evaluate push'], 'push carrying no route: push itself again, not there')
+  t.alike(kinds(report(pushList, [...pushed, { ...ev('done', 'evaluate push', 'task-leader', 'resumed'), outcome: 'resume' }])), [], 'resumed: no route')
+  // the tool log: a cloud line after the handover to local
+  const handed = clean.slice(0, clean.findIndex(e => e.step === 'push'))
+  const at = Date.parse(handed.at(-1).time)
+  const line = (ms, step) => ({ time: new Date(at + ms).toISOString(), task_step: step, level: 'info', event: 'cpi.task.next.answered', line: 'x' })
+  const tool = [line(-1000, 'closing-review'), line(1000, null), line(2000, 'push'), line(3000, 'commit'), line(4000, 'closing-review'), line(5000, 'digest')]
+  const h = report(list, [...handed, ev('done', 'push')], { tool })
+  t.alike(kinds(h), ['handover commit'], 'after the handover to local, cloud lines alone')
+  t.is(h[0].said, 'commit: 2 cloud tool-log lines after its handover to local, the first cpi.task.next.answered (closing-review)')
+  t.is(h[0].position, pos('closing-review') + 1, 'on the handover\'s commit line')
+  const back = clean.slice(0, clean.findIndex(e => e.step === 'digest'))
+  const later = Date.parse(back.at(-1).time) - at
+  t.alike(kinds(report(list, back, { tool: [line(later + 1000, 'digest'), line(later + 2000, 'closing-review')] })), [], 'once handed back to cloud: none')
+  t.alike(kinds(report(list, back, { tool: [line(later - 1000, 'digest')] })), ['handover commit'], 'before it: a case')
+})
+
+test('the walk: the researcher\'s run, the one entry not placed, wherever it is', (t) => {
   const run = ev('done', 'plan', 'researcher', 'the legwork: research/')
   walked(t, 'the researcher\'s run, plan not yet reached', [ev('done', 'open'), run], list, 'open', 'plan', { index: 0 })
   walked(t, 'then plan done', [ev('done', 'open'), run, ev('done', 'plan')], list, 'plan', 'commit@3')

@@ -78,13 +78,12 @@ export function layer (lines, events = [], more = {}) {
 }
 
 // Entries of the log's shape, a minute apart: ev(event, step) names a line
-// by its label (with its pointer), point(signedOff) a commit line's done.
+// by its label (with its pointer), point(note) a commit line's done.
 let clock = Date.parse('2026-12-10T10:00:00.000Z')
 const time = () => new Date(clock += 60000).toISOString()
 export const ev = (event, step, by = 'task-leader', note = `${step} ${event}`) => ({ time: time(), event, step, by, note })
-// A commit line's done, at its position, saying whether the lines it closes
-// ended on their sign-off.
-export const point = (signedOff, note = 'committed') => ({ ...ev('done', 'commit', 'task-leader', note), signedOff })
+// A commit line's done, at its position.
+export const point = (note = 'committed') => ev('done', 'commit', 'task-leader', note)
 
 // A stand-in exec, as the execution builds one: its entries in order, {
 // level, event, line }; a step's line said once its result is there, a step

@@ -2,9 +2,9 @@
 // modules base-engineering-cpi-task (cpi/task) and base-engineering-cpi-plan
 // (cpi/plan) share, imported by this module's name (README.md beside it;
 // lib/README.md, a line a file).
-//   lib/steps.js  a task's list and log, read and walked (cpi/task's
-//                 reads not checking the shape again, its walk going on
-//                 over an entry it cannot place)
+//   lib/steps.js  a task's list and log, read and walked, every entry
+//                 placed (cpi/task's reads not checking the shape again);
+//                 the report, the cases detected in them
 //   lib/list.js   the list's maintenance: a route's lines, by label
 //   lib/layer.js  where the actions read: a layer, or from CPI's main its
 //                 tasks' layers
@@ -28,10 +28,10 @@
 //                 (the root's third-party code; its readList exported as
 //                 readThirdPartyList), lib/workspace.js (a layer's
 //                 workspace, the scripts' lib/layer.js)
-export { DIRECTIVES, SIDES, EVENTS, ACTORS, FIELDS, OPTIONAL, OUTCOMES, CHECKPOINTS, WITH, COMMIT, isCommit, closedBy, closing, EVALUATE, isEvaluation, evaluationLine, failedOf, named, signs, parseLine, listLines, parseList, readList, checkEvent, LABEL, STEP, parseLog, readLog, append, walk, parseEntries, readEntries, walkOver } from './lib/steps.js'
+export { DIRECTIVES, SIDES, EVENTS, ACTORS, FIELDS, OPTIONAL, FORMER, OUTCOMES, CHECKPOINTS, WITH, COMMIT, isCommit, closedBy, closing, EVALUATE, isEvaluation, evaluationLine, failedOf, named, signs, parseLine, listLines, parseList, readList, checkEvent, LABEL, STEP, parseLog, readLog, append, walk, parseEntries, readEntries, CASES, report } from './lib/steps.js'
 export { parseRoute, routeOf, routeLines, planItems, anchorOf } from './lib/list.js'
 export { LIST, LOG, PLAN, TOOL_LOG, readLayerOver, readFromOver, shown, commitOf } from './lib/layer.js'
-export { nextIn, taskOver, unplacedOf } from './lib/next.js'
+export { nextIn, taskOver } from './lib/next.js'
 export { LEVELS, checkEntry, parseToolLog, runsOf, measureOf } from './lib/measure.js'
 export { BACKLOG, WIP, itemsOf, pullsIn, blockOf, closed, takenFrom, pulledFrom, added } from './lib/wip.js'
 export { checkPages, readPages } from './lib/backlog.js'

@@ -102,6 +102,20 @@ test('measure: a step carrying runs but not yet logged, after the logged ones in
   t.alike(measureOf(parseList(page(LINES)), [], []).total, { from: null, to: null, timeMs: 0, runs: 0, runsMs: 0, failed: 0, runsNotOk: 0 }, 'an empty log')
 })
 
+test('measure: an entry counted for the line it is placed on, a late one above included; one whose label is no line for the step under way', (t) => {
+  const events = [
+    ...EVENTS.slice(0, 6),
+    { time: T(95), event: 'signed-off', step: 'implementer', by: 'task-leader', with: 'collaborator', note: 'the profile signed off' },
+    { time: T(97), event: 'done', step: 'plan', by: 'task-leader', note: 'plan fixed, late' },
+    ...EVENTS.slice(6)
+  ]
+  const m = measureOf(parseList(page(LINES)), events, [])
+  t.alike(m.steps.map(s => s.step), ['plan', 'commit', 'baseline', 'evaluate', 'module'], 'no step for the label that is no line')
+  const of = step => m.steps.find(s => s.step === step)
+  t.is(of('module').timeMs, (60 + 5 + 3) * 60000, 'done 60 min, the profile\'s sign-off 5 min, the step under way\'s, module; signed off 3 min')
+  t.is(of('plan').timeMs, 2 * 60000, 'the late plan entry, 2 min, on plan, placed above')
+})
+
 test('the tool log: each entry of its shape, a bad one refused, named by its line', (t) => {
   t.is(parseToolLog(logText(RUNS)).length, RUNS.length)
   t.alike(parseToolLog(''), [])
